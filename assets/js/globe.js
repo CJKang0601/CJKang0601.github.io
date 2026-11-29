@@ -38,7 +38,11 @@ async function init(root) {
     if (root.dataset.counter) {
         fetch(root.dataset.counter)
             .then((r) => (r.ok ? r.json() : null))
-            .then((j) => { if (j && j.count) $("[data-total]").textContent = j.count; })
+            .then((j) => {
+                // The public counter is cached for up to 4 hours, so never show less than the daily data.
+                const live = j && j.count ? parseInt(String(j.count).replace(/\D/g, ""), 10) : NaN;
+                if (live > (data.total || 0)) $("[data-total]").textContent = fmt(live);
+            })
             .catch(() => {});
     }
 

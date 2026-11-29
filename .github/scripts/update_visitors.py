@@ -31,9 +31,14 @@ def site_code():
 def main():
     code = site_code()
     token = os.environ.get("GOATCOUNTER_TOKEN", "")
-    if not code or not token:
-        print("goatcounter_code or GOATCOUNTER_TOKEN not set; skipping.")
+    if not code:
+        print("goatcounter_code is empty in _config.yml; skipping.")
         return
+    if not token:
+        sys.exit(
+            "GOATCOUNTER_TOKEN is empty. Add it under Settings → Secrets and variables → "
+            "Actions → Repository secrets (not Environment secrets), named exactly GOATCOUNTER_TOKEN."
+        )
 
     base = f"https://{code}.goatcounter.com/api/v0"
     start = (os.environ.get("GOATCOUNTER_START") or "2020-01-01").strip()

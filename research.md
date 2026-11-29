@@ -14,6 +14,10 @@ permalink: /research/
   <div class="card-list">
     {%- for p in site.data.publications %}
     <article class="card" id="{{ p.id }}">
+      {%- if p.image %}
+      {%- assign fig_url = p.links.first.url | default: "" %}
+      <{% if fig_url != "" %}a href="{{ fig_url }}"{% else %}div{% endif %} class="card-figure"><img src="{{ p.image | relative_url }}" alt="{{ p.image_alt }}" loading="lazy"></{% if fig_url != "" %}a{% else %}div{% endif %}>
+      {%- endif %}
       <div class="card-body">
         <div class="card-eyebrow">{{ p.venue }}</div>
         <h3 class="card-title">{{ p.title }}</h3>

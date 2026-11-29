@@ -637,6 +637,25 @@ pre code {
     border-bottom: 1px solid var(--line-soft);
 }
 
+/* Paper figures are drawn on white, so keep them on a white panel in both themes. */
+.card-figure {
+    display: flex;
+    justify-content: center;
+    background: #fff;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--line-soft);
+}
+
+.card-figure img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+}
+
+[data-theme="dark"] .card-figure img {
+    filter: brightness(0.94);
+}
+
 /* ---------- Research: timeline ---------- */
 
 .timeline {
@@ -1104,6 +1123,10 @@ pre code {
 /* ---------- Small screens ---------- */
 
 @media (max-width: 640px) {
+    .card-figure {
+        padding: 12px;
+    }
+
     body {
         font-size: 16px;
     }

@@ -59,15 +59,16 @@ When I'm not doing research, I enjoy watching films. Check out my [Letterboxd](h
   {%- capture e -%}{{ d.date | date: "%Y-%m-%d" }}|Note|{{ d.title }}|{{ d.url | relative_url }}{%- endcapture -%}
   {%- assign items = items | push: e -%}
 {%- endfor -%}
-{%- for d in site.blog -%}
-  {%- if d.tags contains "film" -%}{%- assign kind = "Film" -%}{%- elsif d.tags contains "monthly" -%}{%- assign kind = "Monthly" -%}{%- else -%}{%- assign kind = "Blog" -%}{%- endif -%}
-  {%- capture e -%}{{ d.date | date: "%Y-%m-%d" }}|{{ kind }}|{{ d.title }}|{{ d.url | relative_url }}{%- endcapture -%}
-  {%- assign items = items | push: e -%}
-{%- endfor -%}
 {%- comment -%} Only the three latest Letterboxd reviews, so papers and notes still show. {%- endcomment -%}
-{%- assign reviews = site.data.letterboxd.films | where_exp: "f", "f.review != ''" -%}
-{%- for f in reviews limit: 3 -%}
-  {%- capture e -%}{{ f.watched }}|Review|{{ f.title }} ({{ f.year }})|{{ f.url }}{%- endcapture -%}
+{%- assign blog_sorted = site.blog | sort: "date" | reverse -%}
+{%- assign lb_count = 0 -%}
+{%- for d in blog_sorted -%}
+  {%- if d.source == "letterboxd" -%}
+    {%- if lb_count >= 3 -%}{%- continue -%}{%- endif -%}
+    {%- assign lb_count = lb_count | plus: 1 -%}
+    {%- assign kind = "Review" -%}
+  {%- elsif d.tags contains "film" -%}{%- assign kind = "Film" -%}{%- elsif d.tags contains "monthly" -%}{%- assign kind = "Monthly" -%}{%- else -%}{%- assign kind = "Blog" -%}{%- endif -%}
+  {%- capture e -%}{{ d.date | date: "%Y-%m-%d" }}|{{ kind }}|{{ d.title }}|{{ d.url | relative_url }}{%- endcapture -%}
   {%- assign items = items | push: e -%}
 {%- endfor -%}
 {%- assign items = items | sort | reverse -%}

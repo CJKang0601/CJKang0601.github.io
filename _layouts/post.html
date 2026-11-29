@@ -14,14 +14,38 @@ layout: default
     <a class="post-section" href="{{ '/' | append: page.collection | append: '/' | relative_url }}">{{ page.section }}</a>
     <h1 class="post-heading">{{ page.title }}</h1>
     <p class="post-byline">
-      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>
+      {% if page.source == "letterboxd" %}Watched {% endif %}<time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>
     </p>
     {% include tags.html tags=page.tags %}
   </header>
 
+  {%- if page.source == "letterboxd" %}
+  <div class="film-review">
+    {%- if page.poster %}
+    <a class="film-review-poster" href="{{ page.letterboxd_url }}"><img src="{{ page.poster }}" alt="{{ page.film_title }} poster" referrerpolicy="no-referrer" width="230" height="345"></a>
+    {%- endif %}
+    <div class="film-review-main">
+      <p class="film-review-meta">
+        {%- if page.rating %}<span class="film-stars film-stars-lg" aria-label="{{ page.rating }} out of 5">{% include stars.html rating=page.rating %}</span>{% endif %}
+        {%- if page.liked %}<span class="film-like" aria-label="liked">♥</span>{% endif %}
+        {%- if page.rewatch %}<span class="film-flag">Rewatch</span>{% endif %}
+      </p>
+      {%- if page.spoilers %}
+      <details class="spoiler">
+        <summary>This review may contain spoilers. Show anyway</summary>
+        <div class="post-body prose">{{ content }}</div>
+      </details>
+      {%- else %}
+      <div class="post-body prose">{{ content }}</div>
+      {%- endif %}
+      <p class="film-review-link"><a href="{{ page.letterboxd_url }}">View on Letterboxd</a></p>
+    </div>
+  </div>
+  {%- else %}
   <div class="post-body prose">
     {{ content }}
   </div>
+  {%- endif %}
 
   <nav class="post-pager" aria-label="More posts">
     {%- if prev_idx >= 0 %}

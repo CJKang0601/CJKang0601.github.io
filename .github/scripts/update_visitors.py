@@ -22,6 +22,12 @@ OUT = ROOT / "assets" / "data" / "visitors.json"
 CENTROIDS = Path(__file__).with_name("country-centroids.csv")
 
 
+def fail(msg):
+    # "::error::" shows the message as a public annotation on the Actions run.
+    print(f"::error::{msg}")
+    sys.exit(1)
+
+
 def site_code():
     text = (ROOT / "_config.yml").read_text(encoding="utf-8")
     m = re.search(r'^goatcounter_code:\s*"?([A-Za-z0-9-]*)"?', text, re.M)
@@ -35,7 +41,7 @@ def main():
         print("goatcounter_code is empty in _config.yml; skipping.")
         return
     if not token:
-        sys.exit(
+        fail(
             "GOATCOUNTER_TOKEN is empty. Add it under Settings → Secrets and variables → "
             "Actions → Repository secrets (not Environment secrets), named exactly GOATCOUNTER_TOKEN."
         )
@@ -107,4 +113,6 @@ if __name__ == "__main__":
     try:
         main()
     except urllib.error.HTTPError as e:
-        sys.exit(f"GoatCounter API error {e.code}: {e.read()[:300]!r}")
+        fail(f"GoatCounter API error {e.code} for {e.url.split('?')[0]}: {e.read()[:300].decode('utf-8', 'replace')}")
+    except Exception as e:
+        fail(f"GoatCounter sync failed: {e!r}")

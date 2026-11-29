@@ -943,6 +943,80 @@ pre code {
     margin-top: 16px;
 }
 
+/* ---------- Film reviews (Letterboxd posts) ---------- */
+
+.post-rating {
+    display: block;
+    color: var(--kind-project);
+    font-size: 0.8rem;
+    margin-top: 2px;
+}
+
+.film-review {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 28px;
+    align-items: start;
+}
+
+.film-review-poster img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--line-soft), var(--shadow);
+}
+
+.film-review-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.film-stars-lg {
+    font-size: 1.15rem;
+}
+
+.film-flag {
+    color: var(--muted);
+    font-size: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+
+.film-review .post-body p {
+    margin-bottom: 1.1em;
+}
+
+.film-review-link {
+    margin-top: 20px;
+    font-size: 0.95rem;
+}
+
+.film-review-link a::after {
+    content: " ›";
+}
+
+.spoiler summary {
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.95rem;
+    padding: 10px 14px;
+    border: 1px dashed var(--line);
+    border-radius: 10px;
+    list-style: none;
+}
+
+.spoiler summary::-webkit-details-marker {
+    display: none;
+}
+
+.spoiler[open] summary {
+    margin-bottom: 16px;
+}
+
 /* ---------- Home: visitor globe ---------- */
 
 .visitors-grid {
@@ -1102,6 +1176,11 @@ pre code {
     .film-row {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 18px 12px;
+    }
+
+    .film-review {
+        grid-template-columns: 96px 1fr;
+        gap: 18px;
     }
 
     .globe-wrap {

@@ -8,6 +8,9 @@
     <time class="post-date" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
     <div class="post-main">
       <a class="post-title" href="{{ post.url | relative_url }}">{{ post.title }}</a>
+      {%- if post.rating %}
+      <span class="post-rating" aria-label="{{ post.rating }} out of 5">{% include stars.html rating=post.rating %}{% if post.liked %} <span class="film-like">♥</span>{% endif %}</span>
+      {%- endif %}
       {%- if post.description %}
       <p class="post-desc">{{ post.description }}</p>
       {%- endif %}

@@ -13,7 +13,7 @@ goodreads_url: ""   # TODO: paste your Goodreads profile URL here
 
 # Visitor globe: your GoatCounter site code (the "xxx" in xxx.goatcounter.com).
 # Leave empty to hide the globe and disable tracking.
-goatcounter_code: ""
+goatcounter_code: "cjkang"
 
 markdown: kramdown
 kramdown:

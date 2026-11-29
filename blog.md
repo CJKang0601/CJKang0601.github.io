@@ -1,15 +1,15 @@
 ---
 layout: default
-title: Journal
-permalink: /journal/
+title: Blog
+permalink: /blog/
 ---
-{%- assign posts = site.journal | sort: "date" | reverse -%}
+{%- assign posts = site.blog | sort: "date" | reverse -%}
 {%- assign all_tags = "" | split: "" -%}
 {%- for p in posts -%}{%- assign all_tags = all_tags | concat: p.tags -%}{%- endfor -%}
 {%- assign all_tags = all_tags | uniq | sort -%}
 
 <header class="page-header">
-  <h1 class="page-title">Journal</h1>
+  <h1 class="page-title">Blog</h1>
   <p class="page-lede">Monthly notes, and thoughts on films and series.</p>
 </header>
 

@@ -6,4 +6,4 @@ description: "A sample monthly entry. Delete this file once you add real ones."
 published: false
 ---
 
-This is an **example monthly journal entry** (not published).
+This is an **example monthly entry** (not published).

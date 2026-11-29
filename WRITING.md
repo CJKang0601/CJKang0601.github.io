@@ -7,8 +7,8 @@
 | 種類 | 資料夾 | 網址 | 慣用標籤 |
 |---|---|---|---|
 | 專業筆記 | `_notes/` | `/notes/<檔名>/` | 自訂，例如 `computer-vision`、`paper` |
-| 月記 | `_journal/` | `/journal/<檔名>/` | `monthly` |
-| 影劇心得 | `_journal/` | `/journal/<檔名>/` | `film` |
+| 月記 | `_blog/` | `/blog/<檔名>/` | `monthly` |
+| 影劇心得 | `_blog/` | `/blog/<檔名>/` | `film` |
 
 - 檔名就是網址，用英文小寫加 `-`，例如 `2026-11-monthly.md`、`perfect-days.md`。
 - 每篇最上面都要有 front matter（範本在 `templates/`）：
@@ -24,7 +24,7 @@ description: "列表上顯示的一句話摘要（可留空）"
 
 - 不想公開的草稿：加上 `published: false`。
 - 日期在未來的文章不會出現在網站上。
-- 標籤會自動出現在 Notes／Journal 的篩選列和 `/tags/` 頁。首頁的 Recent updates 會自動抓最新的文章。
+- 標籤會自動出現在 Notes／Blog 的篩選列和 `/tags/` 頁。首頁的 Recent updates 會自動抓最新的文章。
 
 ## 第一次設定 Obsidian
 

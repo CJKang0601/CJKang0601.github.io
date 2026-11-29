@@ -40,7 +40,7 @@ When I'm not doing research, I enjoy watching films. Check out my [Letterboxd](h
 </section>
 
 {%- comment -%}
-  Recent updates: merge papers, projects, notes and journal entries into
+  Recent updates: merge papers, projects, notes and blog posts into
   "YYYY-MM-DD|Type|Title|URL" strings, sort them, and show the newest six.
 {%- endcomment -%}
 {%- assign items = "" | split: "" -%}
@@ -56,8 +56,8 @@ When I'm not doing research, I enjoy watching films. Check out my [Letterboxd](h
   {%- capture e -%}{{ d.date | date: "%Y-%m-%d" }}|Note|{{ d.title }}|{{ d.url | relative_url }}{%- endcapture -%}
   {%- assign items = items | push: e -%}
 {%- endfor -%}
-{%- for d in site.journal -%}
-  {%- if d.tags contains "film" -%}{%- assign kind = "Film" -%}{%- else -%}{%- assign kind = "Journal" -%}{%- endif -%}
+{%- for d in site.blog -%}
+  {%- if d.tags contains "film" -%}{%- assign kind = "Film" -%}{%- elsif d.tags contains "monthly" -%}{%- assign kind = "Monthly" -%}{%- else -%}{%- assign kind = "Blog" -%}{%- endif -%}
   {%- capture e -%}{{ d.date | date: "%Y-%m-%d" }}|{{ kind }}|{{ d.title }}|{{ d.url | relative_url }}{%- endcapture -%}
   {%- assign items = items | push: e -%}
 {%- endfor -%}
@@ -80,6 +80,6 @@ When I'm not doing research, I enjoy watching films. Check out my [Letterboxd](h
   <p class="section-more">
     <a href="{{ '/research/' | relative_url }}">Research</a>
     <a href="{{ '/notes/' | relative_url }}">Notes</a>
-    <a href="{{ '/journal/' | relative_url }}">Journal</a>
+    <a href="{{ '/blog/' | relative_url }}">Blog</a>
   </p>
 </section>

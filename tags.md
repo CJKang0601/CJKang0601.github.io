@@ -3,14 +3,14 @@ layout: default
 title: Tags
 permalink: /tags/
 ---
-{%- assign docs = site.notes | concat: site.journal | sort: "date" | reverse -%}
+{%- assign docs = site.notes | concat: site.blog | sort: "date" | reverse -%}
 {%- assign all_tags = "" | split: "" -%}
 {%- for p in docs -%}{%- assign all_tags = all_tags | concat: p.tags -%}{%- endfor -%}
 {%- assign all_tags = all_tags | uniq | sort -%}
 
 <header class="page-header">
   <h1 class="page-title">Tags</h1>
-  <p class="page-lede">Everything in Notes and Journal, grouped by tag.</p>
+  <p class="page-lede">Everything in Notes and Blog, grouped by tag.</p>
 </header>
 
 {%- if all_tags.size == 0 %}

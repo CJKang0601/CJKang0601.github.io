@@ -20,7 +20,8 @@
     --kind-paper: #0066cc;
     --kind-project: #a14d00;
     --kind-note: #1d7a3a;
-    --kind-journal: #7a3fb0;
+    --kind-monthly: #7a3fb0;
+    --kind-blog: #0e7c86;
     --kind-film: #b3261e;
 
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
@@ -50,7 +51,8 @@ html[data-theme="dark"] {
     --kind-paper: #2997ff;
     --kind-project: #ff9f0a;
     --kind-note: #30d158;
-    --kind-journal: #bf5af2;
+    --kind-monthly: #bf5af2;
+    --kind-blog: #40c8e0;
     --kind-film: #ff6961;
 
     color-scheme: dark;
@@ -532,7 +534,8 @@ pre code {
 .kind-paper { color: var(--kind-paper); }
 .kind-project { color: var(--kind-project); }
 .kind-note { color: var(--kind-note); }
-.kind-journal { color: var(--kind-journal); }
+.kind-monthly { color: var(--kind-monthly); }
+.kind-blog { color: var(--kind-blog); }
 .kind-film { color: var(--kind-film); }
 
 .update-title {

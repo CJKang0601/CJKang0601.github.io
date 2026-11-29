@@ -5,7 +5,7 @@ url: "https://cjkang0601.github.io"
 github_username: CJKang0601
 description: >
   Master's student in Data Science at NCKU, working on computer vision.
-  Notes, journal, and film thoughts.
+  Notes, monthly logs, and film thoughts.
 
 linkedin_username: cheng-jun-kang
 letterboxd_username: cjk0601
@@ -22,9 +22,9 @@ collections:
   notes:
     output: true
     permalink: /notes/:slug/
-  journal:
+  blog:
     output: true
-    permalink: /journal/:slug/
+    permalink: /blog/:slug/
 
 defaults:
   - scope:
@@ -34,10 +34,10 @@ defaults:
       section: Notes
       math: true
   - scope:
-      type: journal
+      type: blog
     values:
       layout: post
-      section: Journal
+      section: Blog
 
 exclude:
   - .obsidian/

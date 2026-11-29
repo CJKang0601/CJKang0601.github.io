@@ -83,3 +83,5 @@ When I'm not doing research, I enjoy watching films. Check out my [Letterboxd](h
     <a href="{{ '/blog/' | relative_url }}">Blog</a>
   </p>
 </section>
+
+{% include visitor-globe.html %}

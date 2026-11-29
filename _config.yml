@@ -11,6 +11,10 @@ linkedin_username: cheng-jun-kang
 letterboxd_username: cjk0601
 goodreads_url: ""   # TODO: paste your Goodreads profile URL here
 
+# Visitor globe: your GoatCounter site code (the "xxx" in xxx.goatcounter.com).
+# Leave empty to hide the globe and disable tracking.
+goatcounter_code: ""
+
 markdown: kramdown
 kramdown:
   input: GFM
@@ -47,3 +51,4 @@ exclude:
   - README.md
   - Gemfile
   - Gemfile.lock
+  - .github/

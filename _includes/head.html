@@ -27,6 +27,10 @@
     <script>initTheme();</script>
     <script defer src="{{ '/assets/js/site.js' | relative_url }}"></script>
 
+    {%- if site.goatcounter_code != "" and site.goatcounter_code and page.layout != "redirect" %}
+    <script data-goatcounter="https://{{ site.goatcounter_code }}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+    {%- endif %}
+
     {%- if page.math %}
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>

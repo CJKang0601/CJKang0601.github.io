@@ -15,7 +15,8 @@ async function init(root) {
     } catch (e) { /* keep defaults */ }
 
     $("[data-total]").textContent = fmt(data.total || 0);
-    $("[data-countries]").textContent = fmt(data.countries || data.points.length);
+    const nCountries = data.countries || data.points.length;
+    $("[data-countries]").textContent = fmt(nCountries) + (nCountries === 1 ? " country" : " countries");
 
     const top = $("[data-top]");
     data.points.slice(0, 5).forEach((p) => {

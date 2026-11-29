@@ -50,3 +50,14 @@ description: "列表上顯示的一句話摘要（可留空）"
 ```sh
 bundle exec jekyll serve --unpublished   # 需要先裝好 Ruby 3 + Jekyll
 ```
+
+## 訪客地球（GoatCounter）
+
+1. 到 https://www.goatcounter.com/signup 註冊。Code 自己取（例如 `cjkang`），網站就是 `cjkang.goatcounter.com`。
+2. GoatCounter → Settings → 勾選「Allow adding visitor counts on your website」（總造訪次數才會即時更新）。
+3. GoatCounter → 右上角帳號名稱 → API → 建立 token，權限勾「Read statistics」。
+4. GitHub repo → Settings → Secrets and variables → Actions：
+   - Secrets 新增 `GOATCOUNTER_TOKEN`，值填剛剛的 token。
+   - （選用）Variables 新增 `GOATCOUNTER_START`，填開始統計的日期，例如 `2026-11-29`。
+5. `_config.yml` 的 `goatcounter_code` 填上你的 code，push。
+6. GitHub repo → Actions → 「Update visitor globe」→ Run workflow，先手動跑一次。之後每天台灣時間凌晨 2 點自動更新國家資料。

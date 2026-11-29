@@ -1,0 +1,6 @@
+{%- comment -%} Usage: {% include stars.html rating=4.5 %} → ★★★★½ {%- endcomment -%}
+{%- if include.rating -%}
+{%- assign full = include.rating | floor -%}
+{%- assign half = include.rating | minus: full -%}
+{%- for i in (1..full) -%}★{%- endfor -%}{%- if half > 0 -%}½{%- endif -%}
+{%- endif -%}

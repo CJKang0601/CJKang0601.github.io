@@ -1,0 +1,29 @@
+{%- comment -%}
+  Recently watched films from _data/letterboxd.json
+  (filled daily by .github/workflows/letterboxd.yml).
+{%- endcomment -%}
+{%- assign films = site.data.letterboxd.films -%}
+{%- if films and films.size > 0 %}
+<div class="watched">
+  <h3 class="subhead">Recently watched</h3>
+  <ul class="film-row">
+    {%- for f in films limit: 6 %}
+    <li class="film">
+      <a href="{{ f.url }}" title="{{ f.title }} ({{ f.year }})">
+        <span class="film-poster">
+          {%- if f.poster %}
+          <img src="{{ f.poster }}" alt="{{ f.title }} poster" loading="lazy" referrerpolicy="no-referrer" width="230" height="345">
+          {%- endif %}
+        </span>
+        <span class="film-title">{{ f.title }}</span>
+        <span class="film-meta">
+          <span class="film-stars" aria-label="{{ f.rating }} out of 5">{% include stars.html rating=f.rating %}</span>
+          {%- if f.liked %}<span class="film-like" aria-label="liked">♥</span>{% endif %}
+        </span>
+      </a>
+    </li>
+    {%- endfor %}
+  </ul>
+  <p class="section-more"><a href="https://letterboxd.com/{{ site.data.letterboxd.username }}/films/diary/">More on Letterboxd</a></p>
+</div>
+{%- endif %}

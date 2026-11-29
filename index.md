@@ -28,7 +28,8 @@ Previously, I received my B.S. in Statistics and Information Science from [Fu Je
 
 </section>
 
-<section class="section prose" markdown="1">
+<section class="section">
+<div class="prose" markdown="1">
 
 ## Outside work
 
@@ -37,10 +38,12 @@ When I'm not doing research, I enjoy watching films. Check out my [Letterboxd](h
 
 <!-- TODO: add other interests here -->
 
+</div>
+{% include recently-watched.html %}
 </section>
 
 {%- comment -%}
-  Recent updates: merge papers, projects, notes and blog posts into
+  Recent updates: merge papers, projects, notes, blog posts and reviews into
   "YYYY-MM-DD|Type|Title|URL" strings, sort them, and show the newest six.
 {%- endcomment -%}
 {%- assign items = "" | split: "" -%}
@@ -59,6 +62,12 @@ When I'm not doing research, I enjoy watching films. Check out my [Letterboxd](h
 {%- for d in site.blog -%}
   {%- if d.tags contains "film" -%}{%- assign kind = "Film" -%}{%- elsif d.tags contains "monthly" -%}{%- assign kind = "Monthly" -%}{%- else -%}{%- assign kind = "Blog" -%}{%- endif -%}
   {%- capture e -%}{{ d.date | date: "%Y-%m-%d" }}|{{ kind }}|{{ d.title }}|{{ d.url | relative_url }}{%- endcapture -%}
+  {%- assign items = items | push: e -%}
+{%- endfor -%}
+{%- comment -%} Only the three latest Letterboxd reviews, so papers and notes still show. {%- endcomment -%}
+{%- assign reviews = site.data.letterboxd.films | where_exp: "f", "f.review != ''" -%}
+{%- for f in reviews limit: 3 -%}
+  {%- capture e -%}{{ f.watched }}|Review|{{ f.title }} ({{ f.year }})|{{ f.url }}{%- endcapture -%}
   {%- assign items = items | push: e -%}
 {%- endfor -%}
 {%- assign items = items | sort | reverse -%}

@@ -23,6 +23,7 @@
     --kind-monthly: #7a3fb0;
     --kind-blog: #0e7c86;
     --kind-film: #b3261e;
+    --kind-review: #d14f00;
 
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
     --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
@@ -54,6 +55,7 @@ html[data-theme="dark"] {
     --kind-monthly: #bf5af2;
     --kind-blog: #40c8e0;
     --kind-film: #ff6961;
+    --kind-review: #ff9f43;
 
     color-scheme: dark;
 }
@@ -537,6 +539,7 @@ pre code {
 .kind-monthly { color: var(--kind-monthly); }
 .kind-blog { color: var(--kind-blog); }
 .kind-film { color: var(--kind-film); }
+.kind-review { color: var(--kind-review); }
 
 .update-title {
     font-weight: 500;
@@ -862,6 +865,84 @@ pre code {
     margin: 18px 0 0;
 }
 
+/* ---------- Home: recently watched (Letterboxd) ---------- */
+
+.subhead {
+    font-size: 1.05rem;
+    margin: 28px 0 14px;
+}
+
+.film-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.film a {
+    display: block;
+    color: var(--text);
+}
+
+.film a:hover {
+    text-decoration: none;
+}
+
+.film-poster {
+    display: block;
+    aspect-ratio: 2 / 3;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-soft);
+    box-shadow: 0 0 0 1px var(--line-soft);
+    transition: transform 250ms ease, box-shadow 250ms ease;
+}
+
+.film-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.film a:hover .film-poster {
+    transform: translateY(-3px);
+    box-shadow: 0 0 0 1px var(--line-soft), var(--shadow);
+}
+
+.film-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.3;
+    margin-top: 8px;
+}
+
+.film-meta {
+    display: flex;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    line-height: 1.2;
+}
+
+.film-stars {
+    color: var(--kind-project);
+    letter-spacing: 0.02em;
+}
+
+.film-like {
+    color: var(--kind-film);
+}
+
+.watched .section-more {
+    margin-top: 16px;
+}
+
 /* ---------- Home: visitor globe ---------- */
 
 .visitors-grid {
@@ -1016,6 +1097,11 @@ pre code {
     .visitors-grid {
         grid-template-columns: 1fr;
         gap: 20px;
+    }
+
+    .film-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px 12px;
     }
 
     .globe-wrap {

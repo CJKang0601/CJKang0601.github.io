@@ -36,7 +36,7 @@ Previously, I received my B.S. in Statistics and Information Science from [Fu Je
 When I'm not doing research, I enjoy watching films. Check out my [Letterboxd](https://letterboxd.com/{{ site.letterboxd_username }}/)!
 {% if site.goodreads_url != "" and site.goodreads_url %}What I'm reading lives on [Goodreads]({{ site.goodreads_url }}).{% endif %}
 
-<!-- TODO: add other interests here -->
+I'm also an NBA fan, and I'm slowly finding my way into photography. Someday I hope to travel more and photograph the world.
 
 </div>
 {% include recently-watched.html %}

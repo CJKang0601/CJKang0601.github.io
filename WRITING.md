@@ -1,0 +1,52 @@
+# 寫作流程（Obsidian → 網站）
+
+這個檔案只給自己看，不會出現在網站上。
+
+## 內容放哪裡
+
+| 種類 | 資料夾 | 網址 | 慣用標籤 |
+|---|---|---|---|
+| 專業筆記 | `_notes/` | `/notes/<檔名>/` | 自訂，例如 `computer-vision`、`paper` |
+| 月記 | `_journal/` | `/journal/<檔名>/` | `monthly` |
+| 影劇心得 | `_journal/` | `/journal/<檔名>/` | `film` |
+
+- 檔名就是網址，用英文小寫加 `-`，例如 `2026-11-monthly.md`、`perfect-days.md`。
+- 每篇最上面都要有 front matter（範本在 `templates/`）：
+
+```yaml
+---
+title: "文章標題"
+date: 2026-11-29
+tags: [film, japanese]
+description: "列表上顯示的一句話摘要（可留空）"
+---
+```
+
+- 不想公開的草稿：加上 `published: false`。
+- 日期在未來的文章不會出現在網站上。
+- 標籤會自動出現在 Notes／Journal 的篩選列和 `/tags/` 頁。首頁的 Recent updates 會自動抓最新的文章。
+
+## 第一次設定 Obsidian
+
+1. Obsidian →「Open folder as vault」→ 選這個 repo 資料夾 `cjkang0601.github.io`。
+2. Settings → Files & Links：
+   - **Use [[Wikilinks]]：關掉**（GitHub Pages 不支援 `[[ ]]`、`![[ ]]`）。
+   - New link format：Relative path to file。
+   - Default location for new attachments：In the folder specified below → `assets/uploads`。
+3. Settings → Core plugins → Templates：開啟，Template folder location 設成 `templates`。
+4. Settings → Community plugins → 安裝 **Obsidian Git**：
+   - 「Auto commit-and-sync interval」設成例如 10 分鐘；或手動用指令面板跑「Commit-and-sync」。
+   - 第一次 push 需要 GitHub 帳號登入。macOS 通常會跳出鑰匙圈提示，或先在終端機 `git push` 一次讓它記住。
+5. （建議）在 Obsidian 隱藏網站程式的資料夾：Settings → Files & Links → Excluded files，加入 `_layouts`、`_includes`、`_data`、`assets/css`、`assets/js`。
+
+## 寫作小提醒
+
+- 圖片：直接貼進 Obsidian，會存到 `assets/uploads/`，產生的 `![](../assets/uploads/xxx.png)` 連結在網站上也能用。
+- 數學式（Notes 預設開啟）：`$...$` 是行內，`$$...$$` 是區塊。行內數學式裡如果有兩個以上的 `_`，可能被當成斜體，這時改用 `\_` 或區塊寫法。
+- push 後約 1 分鐘網站會更新。可以在 GitHub repo 的 Actions 分頁看部署進度。
+
+## 本機預覽（選用）
+
+```sh
+bundle exec jekyll serve --unpublished   # 需要先裝好 Ruby 3 + Jekyll
+```

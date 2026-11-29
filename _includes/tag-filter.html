@@ -1,0 +1,11 @@
+{%- comment -%}
+  Tag filter bar for list pages. site.js reads the URL hash (e.g. #film)
+  and hides .post-item rows whose data-tags don't include it.
+{%- endcomment -%}
+<nav class="tag-filter" aria-label="Filter by tag">
+  <a class="tag" href="#" data-filter="">All</a>
+  {%- for tag in include.tags %}
+  <a class="tag" href="#{{ tag | slugify }}" data-filter="{{ tag | slugify }}">#{{ tag }}</a>
+  {%- endfor %}
+  <a class="tag tag-more" href="{{ '/tags/' | relative_url }}">All tags →</a>
+</nav>

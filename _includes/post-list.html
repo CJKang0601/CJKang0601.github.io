@@ -1,0 +1,18 @@
+{%- comment -%}
+  Usage: {% include post-list.html posts=some_docs %}
+  Each <li> carries data-tags so list pages can filter by tag.
+{%- endcomment -%}
+<ol class="post-list">
+  {%- for post in include.posts %}
+  <li class="post-item" data-tags="{% for t in post.tags %}{{ t | slugify }} {% endfor %}">
+    <time class="post-date" datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+    <div class="post-main">
+      <a class="post-title" href="{{ post.url | relative_url }}">{{ post.title }}</a>
+      {%- if post.description %}
+      <p class="post-desc">{{ post.description }}</p>
+      {%- endif %}
+      {% include tags.html tags=post.tags %}
+    </div>
+  </li>
+  {%- endfor %}
+</ol>

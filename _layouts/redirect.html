@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Redirecting…</title>
+  <link rel="canonical" href="{{ page.redirect_to | absolute_url }}">
+  <meta http-equiv="refresh" content="0; url={{ page.redirect_to | relative_url }}">
+  <meta name="robots" content="noindex">
+  <script>
+    // Keep deep links like /publications/#eagle-reid working.
+    var target = "{{ page.redirect_to | relative_url }}";
+    if (location.hash.length > 1) target = target.split("#")[0] + location.hash;
+    location.replace(target);
+  </script>
+</head>
+<body>
+  <p>This page has moved to <a href="{{ page.redirect_to | relative_url }}">{{ page.redirect_to | absolute_url }}</a>.</p>
+</body>
+</html>

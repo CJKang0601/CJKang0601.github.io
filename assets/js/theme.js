@@ -2,7 +2,7 @@
     function getStoredTheme() {
         var theme = localStorage.getItem("theme");
         if (theme !== "light" && theme !== "dark") {
-            theme = "dark";
+            theme = "light";
         }
         return theme;
     }

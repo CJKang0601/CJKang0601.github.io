@@ -1,0 +1,60 @@
+# Publications, newest first. `date` is used to sort "Recent updates" on the home page.
+# TODO: confirm the exact months (currently estimated).
+
+- id: eagle-reid
+  date: 2026-03-01
+  venue: WACV Workshop 2026
+  title: "EAGLE-ReID: Strategic Alignment and Delta Consistency for Extreme Far-Distance Aerial-Ground Re-Identification"
+  authors: "<strong>Cheng-Jun Kang</strong>, Jin-Hui Jiang, Yu-Fan Lin, Chih-Chung Hsu"
+  meta: "Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision Workshops, 2026."
+  links:
+    - label: CVF
+      url: https://openaccess.thecvf.com/content/WACV2026W/VReID-XFD/html/Kang_EAGLE-ReID_Strategic_Alignment_and_Delta_Consistency_for_Extreme_Far-Distance_Aerial-Ground_WACVW_2026_paper.html
+    - label: PDF
+      url: https://openaccess.thecvf.com/content/WACV2026W/VReID-XFD/papers/Kang_EAGLE-ReID_Strategic_Alignment_and_Delta_Consistency_for_Extreme_Far-Distance_Aerial-Ground_WACVW_2026_paper.pdf
+
+- id: anchoring-trends
+  date: 2025-10-01
+  venue: ACM MM 2025
+  title: "Anchoring Trends: Mitigating Social Media Popularity Prediction Drift via Feature Clustering and Expansion"
+  authors: "Chia-Ming Lee, Bo-Cheng Qiu, <strong>Cheng-Jun Kang</strong>, Yi-Hsuan Wu, Jun-Lin Chen, Yu-Fan Lin, Yi-Shiuan Chou, Chih-Chung Hsu"
+  meta: "Proceedings of the 33rd ACM International Conference on Multimedia, 2025."
+  links:
+    - label: arXiv
+      url: https://arxiv.org/abs/2507.19863
+    - label: PDF
+      url: https://arxiv.org/pdf/2507.19863
+
+- id: aurorahsi
+  date: 2025-06-01
+  venue: Preprint 2025
+  title: "AuroraHSI: Degradation-agnostic Hyperspectral Image Fusion Transformer via Mask-guided Information Sharing and Compensation"
+  authors: "Chia-Ming Lee, <strong>Cheng-Jun Kang</strong>, Ching-Heng Cheng, Yu-Fan Lin, Yi-Shiuan Chou, Chih-Chung Hsu, Fu-En Yang, Yu-Chiang Frank Wang"
+  meta: "Preprint, 2025."
+  links: []
+
+- id: progressive-alignment
+  date: 2025-01-01
+  venue: IEEE ICCE 2025
+  title: "Progressive Alignment with VLM-LLM Feature to Augment Defect Classification for the ASE Dataset"
+  authors: "Chih-Chung Hsu, Chia-Ming Lee, Po-Tsun Yu, <strong>Cheng-Jun Kang</strong>, Chun-Hung Sun, Kuang-Ming Wu"
+  meta: "IEEE International Conference on Consumer Electronics, 2025."
+  links:
+    - label: arXiv
+      url: https://arxiv.org/abs/2404.05183
+    - label: IEEE
+      url: https://ieeexplore.ieee.org/document/10930135
+
+- id: fhb
+  date: 2024-09-01
+  venue: arXiv 2024
+  title: "Self-supervised Fusarium Head Blight Detection with Hyperspectral Image and Feature Mining"
+  authors: "Yu-Fan Lin, Ching-Heng Cheng, Bo-Cheng Qiu, <strong>Cheng-Jun Kang</strong>, Chia-Ming Lee, Chih-Chung Hsu"
+  meta: "arXiv:2409.00395, 2024."
+  links:
+    - label: arXiv
+      url: https://arxiv.org/abs/2409.00395
+    - label: PDF
+      url: https://arxiv.org/pdf/2409.00395
+    - label: Code
+      url: https://github.com/VanLinLin/Automated-Crop-Disease-Diagnosis-from-Hyperspectral-Imagery-3rd

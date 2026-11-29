@@ -1,0 +1,36 @@
+---
+layout: default
+---
+{%- assign docs = site[page.collection] | sort: "date" -%}
+{%- for d in docs -%}
+  {%- if d.url == page.url -%}
+    {%- assign idx = forloop.index0 -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign prev_idx = idx | minus: 1 -%}
+{%- assign next_idx = idx | plus: 1 -%}
+<article class="post">
+  <header class="post-header">
+    <a class="post-section" href="{{ '/' | append: page.collection | append: '/' | relative_url }}">{{ page.section }}</a>
+    <h1 class="post-heading">{{ page.title }}</h1>
+    <p class="post-byline">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>
+    </p>
+    {% include tags.html tags=page.tags %}
+  </header>
+
+  <div class="post-body prose">
+    {{ content }}
+  </div>
+
+  <nav class="post-pager" aria-label="More posts">
+    {%- if prev_idx >= 0 %}
+    {%- assign p = docs[prev_idx] %}
+    <a class="pager-prev" href="{{ p.url | relative_url }}"><span>Older</span>{{ p.title }}</a>
+    {%- else %}<span></span>{% endif %}
+    {%- if next_idx < docs.size %}
+    {%- assign n = docs[next_idx] %}
+    <a class="pager-next" href="{{ n.url | relative_url }}"><span>Newer</span>{{ n.title }}</a>
+    {%- endif %}
+  </nav>
+</article>

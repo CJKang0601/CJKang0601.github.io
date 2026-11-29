@@ -1,11 +1,15 @@
 <header class="site-header">
-  <nav class="site-nav" aria-label="Primary navigation">
-    <a href="{{ site.baseurl }}/" {% if page.url == "/" %}class="active"{% endif %}>about</a>
-    <a href="{{ site.baseurl }}/publications/" {% if page.url contains "/publications" %}class="active"{% endif %}>publications</a>
-    <a href="{{ site.baseurl }}/side-projects/" {% if page.url contains "/side-projects" %}class="active"{% endif %}>side projects</a>
-  </nav>
-  <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Change theme" title="Change theme">
-    <span class="theme-glyph theme-glyph-light" aria-hidden="true"></span>
-    <span class="theme-glyph theme-glyph-dark" aria-hidden="true"></span>
-  </button>
+  <div class="site-header-inner">
+    <a class="site-brand" href="{{ '/' | relative_url }}">Cheng-Jun Kang</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="{{ '/' | relative_url }}" {% if page.url == "/" %}aria-current="page"{% endif %}>About</a>
+      <a href="{{ '/research/' | relative_url }}" {% if page.url contains "/research" %}aria-current="page"{% endif %}>Research</a>
+      <a href="{{ '/notes/' | relative_url }}" {% if page.url contains "/notes" %}aria-current="page"{% endif %}>Notes</a>
+      <a href="{{ '/journal/' | relative_url }}" {% if page.url contains "/journal" %}aria-current="page"{% endif %}>Journal</a>
+    </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8Z"/></svg>
+    </button>
+  </div>
 </header>

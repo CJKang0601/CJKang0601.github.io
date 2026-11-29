@@ -4,7 +4,46 @@ baseurl: ""
 url: "https://cjkang0601.github.io"
 github_username: CJKang0601
 description: >
-  Master's student in Data Science,
-  focusing on Computer Vision and Multimodal Learning.
+  Master's student in Data Science at NCKU, working on computer vision.
+  Notes, journal, and film thoughts.
 
 linkedin_username: cheng-jun-kang
+letterboxd_username: cjk0601
+goodreads_url: ""   # TODO: paste your Goodreads profile URL here
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+
+timezone: Asia/Taipei
+
+collections:
+  notes:
+    output: true
+    permalink: /notes/:slug/
+  journal:
+    output: true
+    permalink: /journal/:slug/
+
+defaults:
+  - scope:
+      type: notes
+    values:
+      layout: post
+      section: Notes
+      math: true
+  - scope:
+      type: journal
+    values:
+      layout: post
+      section: Journal
+
+exclude:
+  - .obsidian/
+  - .trash/
+  - templates/
+  - WRITING.md
+  - README.md
+  - Gemfile
+  - Gemfile.lock

@@ -2,6 +2,18 @@
  "username": "cjk0601",
  "films": [
   {
+   "title": "The Devils",
+   "year": "1971",
+   "watched": "2026-11-29",
+   "rating": 4.0,
+   "liked": false,
+   "rewatch": false,
+   "url": "https://letterboxd.com/cjk0601/film/the-devils/",
+   "poster": "https://a.ltrbxd.com/resized/film-poster/3/0/8/9/9/30899-the-devils-0-600-0-900-crop.jpg?v=368cfcdfad",
+   "review": "窩 你神父欸\n--> 好啦 鑽漏洞 你想怎樣就怎樣/ 欸不是修女 妳...妳幹嘛啦\n\n窩 有點淫亂誒\n--> 欸不是 其他神父也是這樣喔 假聖人 用惡魔名義行自己真實的慾望\n\n窩 宗教力量真可怕 借刀殺人\n--> 感覺到當神父開始被找到把柄時 男爵開始利用惡魔之名將他定罪 其他神父逼他 confess 這個神父看起來是個真男人 這算是一種傲慢嗎\n\n沒看過這麼赤裸淫亂的片，增廣見聞了\n同時也窺探了那時期只有宗教以及國王命令下的混亂狀況",
+   "spoilers": true
+  },
+  {
    "title": "You Can See Everything",
    "year": "2026",
    "watched": "2026-11-27",
@@ -30,7 +42,7 @@
    "year": "2026",
    "watched": "2026-11-20",
    "rating": 5.0,
-   "liked": false,
+   "liked": true,
    "rewatch": false,
    "url": "https://letterboxd.com/cjk0601/film/la-bola-negra/",
    "poster": "https://a.ltrbxd.com/resized/film-poster/1/3/0/2/0/3/0/1302030-la-bola-negra-0-600-0-900-crop.jpg?v=d8dd544a16",
@@ -126,7 +138,7 @@
    "year": "2018",
    "watched": "2026-01-21",
    "rating": 5.0,
-   "liked": false,
+   "liked": true,
    "rewatch": false,
    "url": "https://letterboxd.com/cjk0601/film/run-with-the-wind-2018/",
    "poster": "https://a.ltrbxd.com/resized/film-poster/6/5/9/6/4/9/659649-run-with-the-wind-0-600-0-900-crop.jpg?v=d7bda1d43c",

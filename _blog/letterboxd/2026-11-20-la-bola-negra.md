@@ -8,7 +8,7 @@ source: "letterboxd"
 film_title: "La Bola Negra"
 film_year: "2026"
 rating: 5.0
-liked: false
+liked: true
 rewatch: false
 spoilers: true
 poster: "https://a.ltrbxd.com/resized/film-poster/1/3/0/2/0/3/0/1302030-la-bola-negra-0-600-0-900-crop.jpg?v=d8dd544a16"

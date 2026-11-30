@@ -8,7 +8,7 @@ source: "letterboxd"
 film_title: "Run with the Wind"
 film_year: "2018"
 rating: 5.0
-liked: false
+liked: true
 rewatch: false
 spoilers: false
 poster: "https://a.ltrbxd.com/resized/film-poster/6/5/9/6/4/9/659649-run-with-the-wind-0-600-0-900-crop.jpg?v=d7bda1d43c"

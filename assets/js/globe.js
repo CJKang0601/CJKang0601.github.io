@@ -31,20 +31,8 @@ async function init(root) {
 
     if (data.updated) {
         const el = $("[data-updated]");
-        el.textContent = "Countries updated " + new Date(data.updated + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+        el.textContent = "Updated " + new Date(data.updated + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
         el.hidden = false;
-    }
-
-    // Live total from GoatCounter's public counter (needs "Allow adding visitor counts" on).
-    if (root.dataset.counter) {
-        fetch(root.dataset.counter)
-            .then((r) => (r.ok ? r.json() : null))
-            .then((j) => {
-                // The public counter is cached for up to 4 hours, so never show less than the daily data.
-                const live = j && j.count ? parseInt(String(j.count).replace(/\D/g, ""), 10) : NaN;
-                if (live > (data.total || 0)) $("[data-total]").textContent = fmt(live);
-            })
-            .catch(() => {});
     }
 
     // Start WebGL only when the section scrolls into view.

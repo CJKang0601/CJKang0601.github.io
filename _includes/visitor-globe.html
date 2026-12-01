@@ -1,13 +1,12 @@
 {%- comment -%}
-  3D visitor globe. Country dots come from assets/data/visitors.json, which a
-  daily GitHub Action (.github/workflows/visitors.yml) fills from GoatCounter.
-  The total also refreshes live from GoatCounter's public counter when enabled.
+  3D visitor globe. The total, the country dots and the country list all come
+  from assets/data/visitors.json, which a daily GitHub Action
+  (.github/workflows/visitors.yml) fills from GoatCounter, so they always agree.
 {%- endcomment -%}
 {%- if site.goatcounter_code != "" and site.goatcounter_code %}
 <section class="section visitors" aria-labelledby="visitors-title"
   data-visitor-globe
-  data-src="{{ '/assets/data/visitors.json' | relative_url }}"
-  data-counter="https://{{ site.goatcounter_code }}.goatcounter.com/counter/TOTAL.json">
+  data-src="{{ '/assets/data/visitors.json' | relative_url }}">
   <h2 id="visitors-title">Visitors</h2>
   <div class="visitors-grid">
     <div class="globe-wrap">

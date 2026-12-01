@@ -6,6 +6,7 @@
   image_alt: "EAGLE-ReID architecture: global cross-modal alignment and view-manifold delta"
   date: 2026-03-01
   venue: WACV Workshop 2026
+  award: 3rd Place, VReID-XFD
   title: "EAGLE-ReID: Strategic Alignment and Delta Consistency for Extreme Far-Distance Aerial-Ground Re-Identification"
   authors: "<strong>Cheng-Jun Kang</strong>, Jin-Hui Jiang, Yu-Fan Lin, Chih-Chung Hsu"
   meta: "Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision Workshops, 2026."
@@ -20,6 +21,7 @@
   image_alt: "Anchored multi-modal clustering and feature generation (AMCFG) architecture"
   date: 2025-10-01
   venue: ACM MM 2025
+  award: 5th Place, SMP Challenge Video Track
   title: "Anchoring Trends: Mitigating Social Media Popularity Prediction Drift via Feature Clustering and Expansion"
   authors: "Chia-Ming Lee, Bo-Cheng Qiu, <strong>Cheng-Jun Kang</strong>, Yi-Hsuan Wu, Jun-Lin Chen, Yu-Fan Lin, Yi-Shiuan Chou, Chih-Chung Hsu"
   meta: "Proceedings of the 33rd ACM International Conference on Multimedia, 2025."

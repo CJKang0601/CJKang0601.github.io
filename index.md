@@ -22,7 +22,7 @@ page_class: page-home
 
 I am a Master's student at the [Institute of Data Science](https://ds.ncku.edu.tw/), [National Cheng Kung University (NCKU)](https://www.ncku.edu.tw/), advised by Prof. [Chih-Chung Hsu](https://cchsu.info/wordpress/). I am a member of the [Advanced Computer Vision Lab (ACVLAB)](https://sites.google.com/view/acvlab).
 
-My research focuses on computer vision, with particular interests in hyperspectral imaging, defect detection, and person re-identification.
+My research focuses on multimodal learning and computer vision, with particular interests in noisy correspondence and person re-identification (ReID).
 
 Previously, I received my B.S. in Statistics and Information Science from [Fu Jen Catholic University](https://www.fju.edu.tw/), where I worked with Prof. [Hao-Chiang Shao](https://scholar.google.com/citations?user=SusSwgoAAAAJ&hl=zh-TW).
 

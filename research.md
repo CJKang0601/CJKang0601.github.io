@@ -6,7 +6,7 @@ permalink: /research/
 
 <header class="page-header">
   <h1 class="page-title">Research</h1>
-  <p class="page-lede">Computer vision: hyperspectral imaging, defect detection, and person re-identification.</p>
+  <p class="page-lede">Multimodal learning and computer vision: noisy correspondence and person re-identification (ReID).</p>
 </header>
 
 <section class="section" id="publications">
@@ -19,7 +19,7 @@ permalink: /research/
       <{% if fig_url != "" %}a href="{{ fig_url }}"{% else %}div{% endif %} class="card-figure"><img src="{{ p.image | relative_url }}" alt="{{ p.image_alt }}" loading="lazy"></{% if fig_url != "" %}a{% else %}div{% endif %}>
       {%- endif %}
       <div class="card-body">
-        <div class="card-eyebrow">{{ p.venue }}</div>
+        <div class="card-eyebrow">{{ p.venue }}{% if p.award %}<span class="card-award">{{ p.award }}</span>{% endif %}</div>
         <h3 class="card-title">{{ p.title }}</h3>
         <p class="card-authors">{{ p.authors }}</p>
         <p class="card-meta">{{ p.meta }}</p>
@@ -64,6 +64,7 @@ permalink: /research/
   <h2>Honors &amp; Awards</h2>
   <ol class="timeline">
     <li><span class="tl-when">2026</span><span class="tl-what"><strong>3rd Place</strong>, VReID-XFD Workshop, WACV 2026</span></li>
+    <li><span class="tl-when">2025</span><span class="tl-what"><strong>5th Place</strong>, SMP Challenge (Video Track), ACM MM 2025</span></li>
     <li><span class="tl-when">2024</span><span class="tl-what"><strong>1st Place</strong>, AI for Agriculture Competition, ICPR 2024</span></li>
   </ol>
 </section>

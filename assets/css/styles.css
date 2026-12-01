@@ -599,6 +599,10 @@ pre code {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
 }
 
 .card-title {
@@ -635,6 +639,15 @@ pre code {
     object-fit: cover;
     object-position: top;
     border-bottom: 1px solid var(--line-soft);
+}
+
+/* Challenge result next to the venue, e.g. "5th Place, SMP Challenge". */
+.card-award {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    letter-spacing: 0.02em;
 }
 
 /* Paper figures are drawn on white, so keep them on a white panel in both themes. */

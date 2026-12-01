@@ -60,17 +60,22 @@ def main():
         q = urllib.parse.urlencode({**params, **(extra or {})})
         req = urllib.request.Request(
             f"{base}{path}?{q}",
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
+                     "User-Agent": "personal-site-stats-sync/1.0"},
         )
-        # GoatCounter occasionally answers 404/5xx for a moment; retry before giving up.
-        for attempt in range(4):
+        # GoatCounter sometimes answers 404/5xx or resets the connection for a moment;
+        # retry with backoff before giving up.
+        for attempt in range(5):
             try:
                 with urllib.request.urlopen(req, timeout=30) as r:
                     return json.load(r)
             except urllib.error.HTTPError as e:
-                if attempt == 3 or e.code not in (404, 429, 500, 502, 503, 504):
+                if attempt == 4 or e.code not in (404, 429, 500, 502, 503, 504):
                     raise
-                time.sleep(30 * (attempt + 1))
+            except (urllib.error.URLError, ConnectionError, TimeoutError):
+                if attempt == 4:
+                    raise
+            time.sleep(20 * (attempt + 1))
 
     total = int(get("/stats/total").get("total", 0))
 

@@ -12,6 +12,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -61,8 +62,15 @@ def main():
             f"{base}{path}?{q}",
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)
+        # GoatCounter occasionally answers 404/5xx for a moment; retry before giving up.
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    return json.load(r)
+            except urllib.error.HTTPError as e:
+                if attempt == 3 or e.code not in (404, 429, 500, 502, 503, 504):
+                    raise
+                time.sleep(30 * (attempt + 1))
 
     total = int(get("/stats/total").get("total", 0))
 

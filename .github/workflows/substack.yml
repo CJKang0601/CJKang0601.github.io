@@ -2,7 +2,7 @@ name: Update Substack posts
 
 on:
   schedule:
-    - cron: "23 */3 * * *"   # every 3 hours
+    - cron: "37 1 * * *"   # once a day, 09:37 Taipei time
   workflow_dispatch:
 
 permissions:

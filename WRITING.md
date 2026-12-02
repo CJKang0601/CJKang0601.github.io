@@ -1,7 +1,7 @@
 # 寫作流程
 
 - **Notes**：在 Obsidian 寫，Obsidian Git 推上 GitHub。
-- **Blog**：在 Substack 寫，網站每 3 小時自動同步。
+- **Blog**：在 Substack 寫，網站每天自動同步一次。
 - **影評**：在 Letterboxd 寫，網站每 6 小時自動同步。
 
 這個檔案只給自己看，不會出現在網站上。
@@ -33,7 +33,7 @@ description: "列表上顯示的一句話摘要（可留空）"
 ## Blog：Substack
 
 1. 在 Substack 建好 publication 後，把網址填進 `_config.yml` 的 `substack_url`（例如 `"https://cjkang.substack.com"`）。
-2. 之後在 Substack 發文就好。GitHub Action（`.github/workflows/substack.yml`）每 3 小時抓一次 RSS，把新文章轉成網站上的 Blog 文章。想馬上同步：GitHub → Actions → Update Substack posts → Run workflow。
+2. 之後在 Substack 發文就好。GitHub Action（`.github/workflows/substack.yml`）每天早上（台灣時間 9:37 左右）抓一次 RSS，把新文章轉成網站上的 Blog 文章。想馬上同步：GitHub → Actions → Update Substack posts → Run workflow。
 3. 要改文章：在 Substack 改，下次同步會覆蓋網站上的版本。
 4. 要從網站拿掉某篇：刪掉 `_blog/substack/` 裡對應的檔案（只在 Substack 刪不會影響網站）。
 5. 付費限定的文章只會同步到公開的部分；Substack 的訂閱框、按鈕會自動拿掉。

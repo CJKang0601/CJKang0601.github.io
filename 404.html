@@ -1,0 +1,21 @@
+---
+layout: default
+title: Not found
+permalink: /404.html
+page_class: page-404
+sitemap: false
+---
+
+<section class="not-found" data-mini-me-say="Nothing here!">
+  <p class="not-found-code">404</p>
+  <h1 class="not-found-title">This page doesn't exist.</h1>
+  <p class="not-found-text">The link may be old, or the address has a typo.</p>
+  <p class="not-found-links">
+    <a href="{{ '/' | relative_url }}">Home</a>
+    <a href="{{ '/research/' | relative_url }}">Research</a>
+    <a href="{{ '/notes/' | relative_url }}">Notes</a>
+    <a href="{{ '/blog/' | relative_url }}">Blog</a>
+  </p>
+</section>
+
+<script defer src="{{ '/assets/js/mini-me.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

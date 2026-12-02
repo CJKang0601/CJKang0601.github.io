@@ -1378,3 +1378,37 @@ html[data-theme="dark"] .mm-shadow { fill: rgba(255, 255, 255, 0.1); }
 @media (prefers-reduced-motion: reduce) {
     .mini-me { display: none; }
 }
+
+/* ---------- 404 ---------- */
+
+.not-found {
+    padding: clamp(24px, 8vh, 96px) 0 clamp(40px, 10vh, 120px);
+}
+
+.not-found-code {
+    margin: 0;
+    color: var(--faint);
+    font-size: clamp(5rem, 18vw, 9rem);
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    line-height: 1;
+}
+
+.not-found-title {
+    margin: 16px 0 10px;
+}
+
+.not-found-text {
+    color: var(--muted);
+}
+
+.not-found-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 28px;
+}
+
+.not-found-links a::after {
+    content: " ›";
+}

@@ -260,4 +260,8 @@ function start() {
     reduce.addEventListener("change", update);
     update();
     requestAnimationFrame(() => el.classList.add("is-ready"));
+
+    // A page can give the figure a line to say on arrival: <div data-mini-me-say="…">.
+    const line = document.querySelector("[data-mini-me-say]");
+    if (line && running) later(() => say(line.dataset.miniMeSay, 3500), 900);
 }

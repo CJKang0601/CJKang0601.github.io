@@ -72,6 +72,7 @@ permalink: /research/
 <section class="section" id="education">
   <h2>Education</h2>
   <ol class="timeline">
+    <li><span class="tl-when">Mar – Aug 2027</span><span class="tl-what"><strong>Exchange Student</strong>, Ludwig-Maximilians-Universität München (LMU Munich), Germany</span></li>
     <li><span class="tl-when">2025 – Present</span><span class="tl-what"><strong>M.S. in Data Science</strong>, National Cheng Kung University</span></li>
     <li><span class="tl-when">2019 – 2023</span><span class="tl-what"><strong>B.S. in Statistics and Information Science</strong>, Fu Jen Catholic University</span></li>
   </ol>

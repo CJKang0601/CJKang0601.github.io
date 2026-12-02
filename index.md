@@ -20,7 +20,7 @@ page_class: page-home
 
 ## About
 
-I am a Master's student at the [Institute of Data Science](https://ds.ncku.edu.tw/), [National Cheng Kung University (NCKU)](https://www.ncku.edu.tw/), advised by Prof. [Chih-Chung Hsu](https://cchsu.info/wordpress/). I am a member of the [Advanced Computer Vision Lab (ACVLAB)](https://sites.google.com/view/acvlab).
+I am a Master's student at the [Institute of Data Science](https://ds.ncku.edu.tw/), [National Cheng Kung University (NCKU)](https://www.ncku.edu.tw/), advised by Prof. [Chih-Chung Hsu](https://cchsu.info/wordpress/). I am a member of the [Advanced Computer Vision Lab (ACVLAB)](https://sites.google.com/view/acvlab). From March to August 2027, I will be an exchange student at [LMU Munich](https://www.lmu.de/en/).
 
 My research focuses on multimodal learning and computer vision, with particular interests in noisy correspondence and person re-identification (ReID).
 

@@ -95,3 +95,6 @@ I'm also an NBA fan, and I'm slowly finding my way into photography. Someday I h
 </section>
 
 {% include visitor-globe.html %}
+
+{%- comment -%} The little walking figure (desktop only). {%- endcomment -%}
+<script defer src="{{ '/assets/js/mini-me.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

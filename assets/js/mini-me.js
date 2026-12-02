@@ -1,5 +1,5 @@
 // Mini me: a small figure that strolls in the page margins on the home page.
-// When the pointer rests on a link or button, it looks over, walks to the edge of
+// When the pointer rests on a link or button (except in the top navigation), it looks over, walks to the edge of
 // the text column next to it, leans on the column and looks back at the viewer.
 // Desktop only (fine pointer, wide window); off when reduced motion is requested.
 
@@ -199,7 +199,7 @@ function start() {
     document.addEventListener("pointermove", (e) => { pointer = { x: e.pageX, y: e.pageY }; }, { passive: true });
     document.addEventListener("pointerover", (e) => {
         const node = e.target.closest && e.target.closest(TARGETS);
-        if (!node || node === hoverEl || el.contains(node)) return;
+        if (!node || node === hoverEl || el.contains(node) || node.closest(".site-header")) return;
         const p = standPoint(node);
         if (!p) return;
         clearTimers();

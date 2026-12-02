@@ -7,7 +7,7 @@ description: "Master's student in Data Science at NCKU, working on multimodal le
 
 linkedin_username: cheng-jun-kang
 letterboxd_username: cjk0601
-substack_url: ""   # e.g. "https://cjkang.substack.com"; Blog posts are copied from its RSS feed
+substack_url: "https://cjkang.substack.com"   # Blog posts are copied from its RSS feed
 goodreads_url: "https://www.goodreads.com/user/show/171673664"
 
 # Visitor globe: your GoatCounter site code (the "xxx" in xxx.goatcounter.com).

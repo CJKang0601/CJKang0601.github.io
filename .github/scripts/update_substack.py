@@ -139,7 +139,12 @@ def main():
         print("substack_url is empty in _config.yml; skipping.")
         return
 
-    req = urllib.request.Request(base + "/feed", headers={"User-Agent": "personal-site-feed-sync/1.0"})
+    # The query string skips a stale CDN copy (seen right after a publication is created,
+    # when /feed was still cached as a redirect to the profile page).
+    req = urllib.request.Request(
+        f"{base}/feed?t={int(datetime.now().timestamp())}",
+        headers={"User-Agent": "personal-site-feed-sync/1.0", "Cache-Control": "no-cache"},
+    )
     with urllib.request.urlopen(req, timeout=30) as r:
         root = ET.fromstring(r.read())
 
@@ -151,6 +156,9 @@ def main():
         body_html = text_of(item, "content:encoded")
         if not link or not title or not body_html:
             continue
+        body = clean(body_html)
+        if not re.sub(r"<[^>]+>", "", body).strip() and "<img" not in body:
+            continue  # nothing to show (e.g. an empty test post)
         seen += 1
         when = parsedate_to_datetime(text_of(item, "pubDate")) if text_of(item, "pubDate") else datetime.now(timezone.utc)
         local = when.astimezone(TZ)
@@ -171,7 +179,7 @@ def main():
         lines = ["---", "# Generated from Substack by .github/scripts/update_substack.py — edit the post on Substack instead."]
         for k, v in fm.items():
             lines.append(f"{k}: {v}" if k == "date" else f"{k}: {json.dumps(v, ensure_ascii=False)}")
-        lines += ["---", "{% raw %}", clean(body_html), "{% endraw %}", ""]
+        lines += ["---", "{% raw %}", body, "{% endraw %}", ""]
         content = "\n".join(lines)
         if not path.exists() or path.read_text(encoding="utf-8") != content:
             path.write_text(content, encoding="utf-8")

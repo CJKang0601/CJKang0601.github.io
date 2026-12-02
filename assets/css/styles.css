@@ -1412,3 +1412,31 @@ html[data-theme="dark"] .mm-shadow { fill: rgba(255, 255, 255, 0.1); }
 .not-found-links a::after {
     content: " ›";
 }
+
+/* ---------- Posts copied from Substack ---------- */
+
+.post-origin {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--muted);
+    font-size: 0.92rem;
+}
+
+.prose iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 12px;
+}
+
+.prose figure {
+    margin: 28px 0;
+}
+
+.prose figcaption {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+}

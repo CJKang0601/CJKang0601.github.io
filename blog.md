@@ -10,7 +10,7 @@ permalink: /blog/
 
 <header class="page-header">
   <h1 class="page-title">Blog</h1>
-  <p class="page-lede">Monthly notes, and thoughts on films and series. Short film reviews sync from <a href="https://letterboxd.com/{{ site.letterboxd_username }}/">Letterboxd</a>.</p>
+  <p class="page-lede">Monthly notes, and thoughts on films and series.{% if site.substack_url != "" and site.substack_url %} Longer posts are also on <a href="{{ site.substack_url }}">Substack</a>.{% endif %} Short film reviews sync from <a href="https://letterboxd.com/{{ site.letterboxd_username }}/">Letterboxd</a>.</p>
 </header>
 
 {%- if posts.size > 0 %}

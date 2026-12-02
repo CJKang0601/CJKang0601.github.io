@@ -45,6 +45,9 @@ layout: default
   <div class="post-body prose">
     {{ content }}
   </div>
+  {%- if page.source == "substack" %}
+  <p class="post-origin">Also on <a href="{{ page.original_url }}">Substack</a>, where you can subscribe to get new posts by email.</p>
+  {%- endif %}
   {%- endif %}
 
   <nav class="post-pager" aria-label="More posts">

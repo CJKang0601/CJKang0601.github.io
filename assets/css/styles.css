@@ -1441,8 +1441,8 @@ html[data-theme="dark"] .mm-shadow { fill: rgba(255, 255, 255, 0.1); }
     text-align: center;
 }
 
-/* ---- Idle T. rex (assets/js/idle-rex.js) ---- */
-.idle-rex {
+/* ---- Idle visitors (assets/js/idle-cast.js) ---- */
+.idle-cast {
     position: fixed;
     inset: 0;
     width: 100vw;
@@ -1452,7 +1452,7 @@ html[data-theme="dark"] .mm-shadow { fill: rgba(255, 255, 255, 0.1); }
     color: var(--muted);
 }
 .lede-explore, .site-brand { transition: color 0.6s ease, text-shadow 0.6s ease; }
-.lede-explore.rex-glow, .site-brand.rex-glow {
+.lede-explore.idle-glow, .site-brand.idle-glow {
     color: var(--accent);
     text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
 }

@@ -376,6 +376,11 @@
       k.pts.push([xx, curve + 0.9 * (1 - t * 0.4), 0], [xx, curve - 1.2 * (1 - t * 0.5), 0]);
     }
     k.hidden = true;
+    k.fine = nodes.hilt.fine = true;          // drawn as fine, even strokes
+    for (const n of Object.values(nodes)) {
+      if (n.fine) continue;
+      for (const q of n.pts) { q[0] += (rnd() - 0.5) * 1.8; q[1] += (rnd() - 0.5) * 1.8; q[2] += (rnd() - 0.5) * 1.8; }
+    }
   }
 
   // Poses are lists of "node.prop" values; anything unlisted is zero.
@@ -433,23 +438,27 @@
   const ronin = {
     name: "ronin",
     build: buildRonin,
-    fit: (margin) => margin / 400,                  // small, with room for the sword on either side
+    fit: (margin) => margin / 600,                  // small, with room for the sword on either side
     stride: 62,
+    ink: true,                                      // drawn like ink wash, not grey dots
     walk: roninWalk,
     *script(c) {
-      // Find a free margin: the near one or, sometimes, the far one.
+      // He walks in on a slant to a free spot in a margin (usually the near
+      // one), chooses any direction to face, and practises; then he may face
+      // another way, move to another spot, or cross to the other margin.
       let side = Math.random() < 0.6 ? -c.dir : c.dir;   // -1 left margin, 1 right margin
-      const spot = (sd) => (sd < 0 ? c.col.left / 2 : (c.col.right + innerWidth) / 2);
-      yield* c.walkTo(spot(side), 90);
-      for (let round = 0; ; round++) {
-        yield* c.turnTo(pick([1, -1]));                    // he decides which way to face
+      const spot = (sd) => {
+        const w = sd < 0 ? c.col.left : innerWidth - c.col.right;
+        return (sd < 0 ? w / 2 : c.col.right + w / 2) + (Math.random() - 0.5) * w * 0.35;
+      };
+      yield* c.walkTo(spot(side), 90, Math.random());
+      for (;;) {
+        yield* c.turnTo(Math.random() * Math.PI * 2);
         yield* form(c);
-        yield* c.hold(P.stand, 1.2 + Math.random());
-        if (Math.random() < 0.5) {                          // walk over to the other margin
-          side = -side;
-          yield* c.turnTo(side);
-          yield* c.walkTo(spot(side), 110);
-        }
+        yield* c.hold(P.stand, 1 + Math.random());
+        const r = Math.random();
+        if (r < 0.4) { side = -side; yield* c.walkTo(spot(side), 110, Math.random()); }
+        else if (r < 0.75) yield* c.walkTo(spot(side), 80, Math.random());
       }
     },
   };
@@ -495,36 +504,102 @@
     }
   }
 
-  let canvas, ctx, dpr = 1, dotColor = "#888", eyeColor = "#06c";
-  let x = 0, dir = 1, scale = 0.8, viewYaw = 0.4;
+  let canvas, ctx, dpr = 1, dotColor = "#888", eyeColor = "#06c", inkColor = "#1d1d1f";
+  // The figure stands on a floor: x across the screen, depth from 0 (front)
+  // to 1 (back), where it stands higher up and smaller.
+  let x = 0, depth = 0, dir = 1, scale = 0.8, viewYaw = 0.4;
+  const FLOOR = 220, RISE = 80, SHRINK = 0.35;   // depth 1 = 220 px of walking, 80 px up, 35% smaller
+  const ground = () => innerHeight - 10 - depth * RISE;
   const PITCH = 0.16, FOCAL = 1100;
+  const fine = [];   // [start, end) point ranges of nodes drawn as fine strokes
   const yawFor = (d) => (d > 0 ? 0.42 : Math.PI - 0.42);
 
   function project(out, outEye) {
     solve();
     const cy = Math.cos(viewYaw), sy = Math.sin(viewYaw), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
-    const groundY = innerHeight - 10;
+    const groundY = ground(), sc = scale * (1 - depth * SHRINK);
     let zmin = Infinity, zmax = -Infinity;
     const put = (arr, w) => {
       const vx = w[0] * cy + w[2] * sy, vz0 = -w[0] * sy + w[2] * cy;
       const vy = w[1] * cp + vz0 * sp, vz = -w[1] * sp + vz0 * cp;
       const f = FOCAL / (FOCAL + vz);
-      arr.push(x + vx * scale * f, groundY - vy * scale * f, vz);
+      arr.push(x + vx * sc * f, groundY - vy * sc * f, vz);
       if (vz < zmin) zmin = vz; if (vz > zmax) zmax = vz;
     };
+    fine.length = 0;
     for (const name of ORDER) {
       const n = nodes[name];
       if (n.hidden) continue;
+      if (n.fine) fine.push(out.length / 3, out.length / 3 + n.pts.length);
       for (const p of n.pts) { const q = app(n.R, p); put(out, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
       for (const p of n.eye) { const q = app(n.R, p); put(outEye, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
     }
     return [zmin, zmax];
   }
 
+  // Ink wash: dots of uneven size, each with a faint bleed around it; near
+  // strokes are dense ink, far ones diluted. A soft wash marks the ground.
+  const jitter = (k) => ((Math.imul(k + 1, 2654435761) >>> 0) / 4294967296);
+  function drawInk(pts, zmin, zmax) {
+    const groundY = ground(); let span = zmax - zmin || 1; const base = Math.max(1, 1.6 * scale * (1 - depth * SHRINK));
+    let fx = 0, n = 0;
+    for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] > groundY - 6 * scale) { fx += pts[i]; n++; }
+    fx = n ? fx / n : x;
+    const g = ctx.createRadialGradient(fx, groundY, 0, fx, groundY, 70 * scale);
+    g.addColorStop(0, inkColor); g.addColorStop(1, "transparent");
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.translate(fx, groundY); ctx.scale(1, 0.12); ctx.translate(-fx, -groundY);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(fx, groundY, 70 * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    const bands = [[], [], [], []];
+    const isFine = (k) => { for (let f = 0; f < fine.length; f += 2) if (k >= fine[f] && k < fine[f + 1]) return true; return false; };
+    // Shade by the body's own depth, so a sword pointed at the visitor doesn't wash the body out.
+    zmin = Infinity; zmax = -Infinity;
+    for (let i = 0; i < pts.length; i += 3) if (!isFine(i / 3)) { zmin = Math.min(zmin, pts[i + 2]); zmax = Math.max(zmax, pts[i + 2]); }
+    span = zmax - zmin || 1;
+    for (let i = 0; i < pts.length; i += 3) {
+      const k = i / 3, j = jitter(k);
+      if (isFine(k)) continue;
+      bands[Math.min(3, ((pts[i + 2] - zmin) / span * 4) | 0)].push(pts[i], pts[i + 1], base * (0.5 + j * j * 1.4));
+    }
+    // Swords: a thin continuous line through their dots, in order.
+    ctx.strokeStyle = inkColor;
+    ctx.lineWidth = Math.max(0.8, base * 0.55);
+    ctx.lineCap = "round";
+    ctx.globalAlpha = 0.85;
+    for (let f = 0; f < fine.length; f += 2) {
+      ctx.beginPath();
+      for (let k = fine[f]; k < fine[f + 1]; k++) {
+        const px = pts[k * 3], py = pts[k * 3 + 1];
+        if (k > fine[f] && Math.hypot(px - pts[k * 3 - 3], py - pts[k * 3 - 2]) < 4 * base) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = inkColor;
+    const alpha = [0.92, 0.62, 0.36, 0.18];
+    for (const [k, grow, a] of [[1, 2.4, 0.07], [0, 1, 1]]) {
+      bands.forEach((arr, bi) => {
+        ctx.globalAlpha = alpha[bi] * a;
+        ctx.beginPath();
+        for (let i = 0; i < arr.length; i += 3) {
+          const r = arr[i + 2] * 0.5 * grow;
+          ctx.moveTo(arr[i] + r, arr[i + 1]);
+          ctx.arc(arr[i], arr[i + 1], r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      });
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function draw() {
     const pts = [], eyes = [];
     const [zmin, zmax] = project(pts, eyes);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
+    if (ch.ink) { drawInk(pts, zmin, zmax); return pts; }
     const s = Math.max(1, 1.5 * scale);
     // Four depth bands: nearer dots are darker, like the globe's shading.
     const bands = [[], [], [], []], span = zmax - zmin || 1;
@@ -568,32 +643,39 @@
   let ch, phase = 0, curPose = {};
   const ctl = {
     dir: 1, col: null, lo: 0, hi: 0,
-    *walkTo(tx, speed0) {
-      const d = Math.sign(tx - x) || 1;
-      if (ch.name === "ronin" && d !== dir) yield* ctl.turnTo(d);
-      for (;;) {
-        const remaining = (tx - x) * d;
-        if (remaining <= 0.5) break;
+    // Walk in a straight line to (tx, td) on the floor. The ronin first turns
+    // to face where he is going; the rex only ever walks across.
+    *walkTo(tx, speed0, td = depth) {
+      const mx = tx - x, mz = (td - depth) * FLOOR, L = Math.hypot(mx, mz);
+      if (L < 0.5) return;
+      if (ch.name === "ronin") yield* ctl.turnTo(Math.atan2(-mz, mx));
+      const sx = x, sd = depth;
+      for (let gone = 0; gone < L - 0.5;) {
+        const remaining = L - gone;
         const speed = speed0 * Math.min(1, Math.max(0.3, remaining / 70));
         const dt = yield;
-        x += d * speed * dt;
+        gone = Math.min(L, gone + speed * dt);
+        x = sx + mx * gone / L;
+        depth = sd + (td - sd) * gone / L;
         phase += dt * speed / (scale * ch.stride / Math.PI);   // stride matches ground speed
         ch.walk(phase, Math.min(1, remaining / 20), phase);
       }
       ch.walk(phase, 0, phase);
       curPose = ch.name === "ronin" ? { ...P.stand } : {};
     },
-    // Turn on the spot (the figure swings round through facing the visitor).
-    *turnTo(d) {
-      if (d === dir && Math.abs(viewYaw - yawFor(d)) < 0.01) return;
-      const from = viewYaw, to = yawFor(d);
-      dir = ctl.dir = d;
-      for (let t = 0; t < 0.9;) {
+    // Turn on the spot to heading h (0 = toward the right edge, PI/2 = toward
+    // the visitor, -PI/2 = away), the short way round.
+    *turnTo(h) {
+      const diff = ((h - viewYaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+      if (Math.abs(diff) < 0.02) return;
+      const from = viewYaw, secs = 0.35 + Math.abs(diff) / Math.PI * 0.7;
+      dir = ctl.dir = Math.cos(h) >= 0 ? 1 : -1;
+      for (let t = 0; t < secs;) {
         t += yield;
-        viewYaw = from + (to - from) * ease(t / 0.9);
+        viewYaw = from + diff * ease(t / secs);
         ch.walk(phase += 0.12, 0.35, phase);
       }
-      viewYaw = to;
+      viewYaw = from + diff;
       ch.walk(phase, 0, phase);
       curPose = { ...P.stand };
     },
@@ -644,15 +726,17 @@
     const cs = getComputedStyle(canvas);
     dotColor = cs.color;
     eyeColor = cs.getPropertyValue("--accent").trim() || "#06c";
+    inkColor = cs.getPropertyValue("--text").trim() || "#1d1d1f";
 
     dir = ctl.dir = Math.random() < 0.5 ? 1 : -1;      // 1: comes in from the left, facing right
+    depth = ch.name === "ronin" ? Math.random() : 0;
     viewYaw = yawFor(dir);
     const col = ctl.col = textColumn();
     const margin = Math.min(col.left, innerWidth - col.right);
     x = 0; scale = 1;
     ch.walk(0, 1, 0);
     const [lo0, hi0] = bounds();
-    scale = Math.max(ch.name === "ronin" ? 0.36 : 0.42, Math.min(ch.name === "ronin" ? 0.5 : 0.85, ch.fit(margin, hi0 - lo0)));
+    scale = ch.ink ? Math.max(0.26, Math.min(0.36, ch.fit(margin))) : Math.max(0.42, Math.min(0.85, ch.fit(margin, hi0 - lo0)));
     [ctl.lo, ctl.hi] = bounds();
     x = dir > 0 ? -ctl.hi - 12 : innerWidth - ctl.lo + 12;
     phase = 0;
@@ -701,7 +785,7 @@
         x1: tr.left + Math.random() * tr.width, y1: tr.top + tr.height * (0.2 + Math.random() * 0.6),
         delay: (an / far) * 500 + Math.random() * 180,
         dur: 1200 + Math.random() * 800,
-        r: Math.max(1, 1.5 * scale) * (0.7 + Math.random() * 0.6),
+        r: ch.ink ? Math.max(1, 1.6 * scale) * (0.6 + Math.random() * Math.random() * 2.4) : Math.max(1, 1.5 * scale) * (0.7 + Math.random() * 0.6),
       });
     }
 
@@ -709,7 +793,7 @@
     let glowed = false;
     const frame = (now) => {
       ctx.clearRect(0, 0, innerWidth, innerHeight);
-      ctx.fillStyle = dotColor;
+      ctx.fillStyle = ch.ink ? inkColor : dotColor;
       let alive = 0, arrived = 0;
       for (const p of ps) {
         const u = (now - start - p.delay) / p.dur;

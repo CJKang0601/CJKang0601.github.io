@@ -297,53 +297,73 @@
 
   // ======================= Ronin ============================================
   function buildRonin() {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // same hair every time
     node("root", null, [0, 0, 0]);
     const pelvis = node("pelvis", "root", [0, 92, 0]);
-    // Scabbard on the left hip, angled down and back; the hilt is a separate
-    // node so it can disappear while the sword is drawn.
-    bone(pelvis, [10, 3, 14], [-56, -16, 16], 1.5, 1.3, 2.6, 4);
-    ring(pelvis, [10, 3, 14], 2.2, "x", 8);
-    const hilt = node("hilt", "pelvis", [10, 3, 14]);
-    bone(hilt, [1, 0.3, 0], [24, 6.5, -2], 1.5, 1.5, 2.4, 5);
-    ring(hilt, [1, 0.3, 0], 4, "x", 14);
+    // Two swords tucked through the sash on the left hip, hilts forward:
+    // the long one (its hilt is a separate node, hidden while drawn) and the short one.
+    bone(pelvis, [11, 7, 14], [-58, -6, 17], 1.4, 1.2, 2.6, 4);
+    bone(pelvis, [9, 4, 16.5], [-30, -3, 18.5], 1.2, 1.1, 2.6, 4);
+    bone(pelvis, [9, 4, 16.5], [24, 8, 16], 1.2, 1.2, 2.4, 4);
+    ring(pelvis, [9, 4, 16.5], 2.6, "x", 10);
+    const hilt = node("hilt", "pelvis", [11, 7, 14]);
+    bone(hilt, [1, 0.3, 0], [24, 4.5, -2], 1.4, 1.4, 2.4, 5);
+    ring(hilt, [1, 0.3, 0], 3.6, "x", 12);
 
-    for (const [sd, z] of [["L", 9], ["R", -9]]) {
-      // Hakama: wide, divided trousers, flaring toward the ankle.
+    for (const [sd, z] of [["L", 8], ["R", -8]]) {
+      // Hakama: divided trousers, full but not stiff, widening a little to the ankle.
       const thigh = node("thigh" + sd, "pelvis", [0, -4, z]);
-      shell(thigh, [0, 2, 0], [0, -44, 0], 11, 9.5, 12, 11, 5, 16, 8);
+      shell(thigh, [0, 2, 0], [0, -44, 0], 9.5, 8.5, 10.5, 9.5, 5, 14, 7);
       const shin = node("shin" + sd, "thigh" + sd, [0, -44, 0]);
-      shell(shin, [0, 0, 0], [0, -40, 0], 12, 11, 14, 13, 5, 18, 10);
+      shell(shin, [0, 0, 0], [0, -40, 0], 10.5, 9.5, 12, 11, 5, 15, 8);
+      for (let y = -6; y >= -38; y -= 8) line(shin, [9 + y * -0.02, y, 3], [10.5, y - 6, 3], 1.8);   // folds
       const foot = node("foot" + sd, "shin" + sd, [0, -42, 0]);
-      line(foot, [-4, 0, 0], [11, 0, 0], 1.6);
-      line(foot, [-4, 0, 3], [10, 0, 3], 1.8);
-      line(foot, [-4, 0, -3], [10, 0, -3], 1.8);
+      line(foot, [-4, 0, 0], [11, 0, 0], 1.6);                                     // sandals
+      line(foot, [-4, 0, 3], [10, 0, 3], 2);
+      line(foot, [-4, 0, -3], [10, 0, -3], 2);
+      line(foot, [7, 0, 0], [5, 3, 2.5], 1.2);
     }
 
     const torso = node("torso", "pelvis", [0, 2, 0]);
-    shell(torso, [0, 0, 0], [0, 9, 0], 12.5, 15.5, 12.5, 15.5, 2.2, 22, 0);        // obi (sash)
-    shell(torso, [0, 9, 0], [-1, 50, 0], 12, 15, 11, 19, 5, 18, 10);               // kimono
-    line(torso, [11.2, 48, 7], [12.6, 20, -3], 1.4);                                // crossed collar
-    line(torso, [11.2, 48, -7], [12.2, 30, 1], 1.4);
-    line(torso, [11.2, 48, 7], [6, 52, 4], 1.4);
-    line(torso, [11.2, 48, -7], [6, 52, -4], 1.4);
+    shell(torso, [0, 0, 0], [0, 8, 0], 11.5, 14.5, 11.5, 14.5, 2.2, 22, 0);          // obi (sash)
+    shell(torso, [0, 8, 0], [-1, 48, 0], 11, 14, 10.5, 19, 5, 18, 9);                // kimono
+    line(torso, [10.4, 47, 8], [12, 16, -4], 1.4);                                   // collar, open at the chest
+    line(torso, [10.4, 47, -8], [11.8, 26, 2], 1.4);
+    line(torso, [10.4, 47, 8], [5, 51, 5], 1.4);
+    line(torso, [10.4, 47, -8], [5, 51, -5], 1.4);
 
-    const neck = node("neck", "torso", [-1, 51, 0]);
-    bone(neck, [0, 0, 0], [0.5, 7, 0], 4, 4, 2.4, 7);
-    const head = node("head", "neck", [1, 7, 0]);
+    const neck = node("neck", "torso", [-1, 49, 0]);
+    bone(neck, [0, 0, 0], [1, 7, 0], 4, 4, 2.4, 7);
+    const head = node("head", "neck", [1.5, 7, 0]);
     ellipsoid(head, [1, 11, 0], [9.5, 11.5, 8.5], 8, 18);
-    ellipsoid(head, [-6, 20, 0], [3, 2.5, 2.5], 3, 8);                              // topknot
-    // Kasa: a wide, shallow conical straw hat with spokes.
-    for (const [r, h] of [[3, 27], [8, 25], [13, 22.5], [18, 20], [23, 17.5], [27, 15.5]]) ring(head, [1, h, 0], r, "y", Math.round(r * 2.4) + 4);
-    for (let j = 0; j < 16; j++) { const g = (j / 16) * Math.PI * 2; line(head, [1, 27, 0], [1 + Math.cos(g) * 27, 15.5, Math.sin(g) * 27], 2.2); }
+    // Untidy hair tied up at the back: a loose mass with strands sticking out.
+    ellipsoid(head, [-3, 17, 0], [9, 7, 9], 6, 16);
+    ellipsoid(head, [-9, 22, 0], [4, 3.5, 3.5], 4, 10);
+    for (let i = 0; i < 34; i++) {
+      const g = rnd() * Math.PI * 2, up = rnd();
+      const from = [-9 + Math.cos(g) * 2, 22 + up * 3, Math.sin(g) * 2.5];
+      const len = 5 + rnd() * 8, dx = -0.4 - rnd() * 0.8, dy = 0.3 + up * 0.9, dz = Math.sin(g) * 0.8;
+      const n = Math.hypot(dx, dy, dz);
+      line(head, from, [from[0] + dx / n * len, from[1] + dy / n * len, from[2] + dz / n * len], 1.5);
+    }
+    for (let i = 0; i < 22; i++) {
+      const g = rnd() * Math.PI * 2, from = [-3 + Math.cos(g) * 7, 14 + rnd() * 8, Math.sin(g) * 8];
+      line(head, from, [from[0] - 2 - rnd() * 4, from[1] - 3 - rnd() * 6, from[2] * 1.15], 1.5);
+    }
+    // Kasa (straw hat), worn on some visits only.
+    const kasa = node("kasa", "head", [0, 0, 0]);
+    for (const [r, h] of [[3, 30], [8, 28], [13, 25.5], [18, 23], [23, 20.5], [27, 18.5]]) ring(kasa, [1, h, 0], r, "y", Math.round(r * 2.4) + 4);
+    for (let j = 0; j < 16; j++) { const g = (j / 16) * Math.PI * 2; line(kasa, [1, 30, 0], [1 + Math.cos(g) * 27, 18.5, Math.sin(g) * 27], 2.2); }
 
     for (const [sd, z] of [["L", 1], ["R", -1]]) {
-      const sh = node("shoulder" + sd, "torso", [-1, 46, z * 18]);
-      shell(sh, [0, 0, 0], [0, -27, 0], 5.5, 5.5, 7, 6.5, 4.5, 12, 6);               // sleeve
-      const el = node("elbow" + sd, "shoulder" + sd, [0, -27, 0]);
-      shell(el, [0, 0, 0], [0, -21, 0], 7.5, 6.5, 8.5, 7, 4.5, 14, 6);               // wide sleeve
+      const sh = node("shoulder" + sd, "torso", [-1, 45, z * 18]);
+      shell(sh, [0, 0, 0], [0, -26, 0], 5.5, 5.5, 7, 6.5, 4.5, 12, 6);               // sleeve
+      const el = node("elbow" + sd, "shoulder" + sd, [0, -26, 0]);
+      shell(el, [0, 0, 0], [0, -20, 0], 7.5, 6.5, 8.5, 7, 4.5, 14, 6);               // wide sleeve
       for (let y = -4; y >= -22; y -= 4.5) line(el, [-8.5, y, 0], [-12, y - 3, 0], 1.6); // the sleeve's hanging pocket
-      bone(el, [0, -18, 0], [0, -26, 0], 2.4, 2.4, 2.2, 6);                          // forearm
-      const hand = node("hand" + sd, "elbow" + sd, [0, -27, 0]);
+      bone(el, [0, -17, 0], [0, -25, 0], 2.4, 2.4, 2.2, 6);                          // forearm
+      const hand = node("hand" + sd, "elbow" + sd, [0, -26, 0]);
       ellipsoid(hand, [0.5, -1, 0], [3.2, 3.8, 2.6], 4, 9);
     }
     // The drawn sword, held in the right hand; its blade runs along the hand's
@@ -365,7 +385,7 @@
   const STANCE = { "thighL.pitch": 0.22, "shinL.pitch": -0.14, "footL.pitch": -0.08, "thighR.pitch": -0.2, "shinR.pitch": -0.12, "footR.pitch": 0.32, "pelvis.dy": -3 };
   const HAND_ON_SAYA = { "shoulderL.pitch": 0.22, "shoulderL.roll": 0.08, "elbowL.pitch": 0.75 };
   const P = {
-    stand: { ...HAND_ON_SAYA, "shoulderR.pitch": 0.06, "elbowR.pitch": 0.12 },
+    stand: { "shoulderL.pitch": 0.05, "shoulderL.roll": -0.06, "elbowL.pitch": 0.12, "shoulderR.pitch": 0.05, "shoulderR.roll": 0.06, "elbowR.pitch": 0.12, "torso.pitch": -0.06, "neck.pitch": -0.04, "head.pitch": 0.08 },
     bow: { ...HAND_ON_SAYA, "shoulderR.pitch": 0.3, "elbowR.pitch": 0.1, "torso.pitch": -0.42, "neck.pitch": -0.15, "pelvis.dx": -3 },
     reach: { ...HAND_ON_SAYA, "shoulderR.pitch": 0.8, "shoulderR.roll": -0.5, "elbowR.pitch": 1.25, "torso.yaw": 0.18, "katana.pitch": 1.2, "katana.yaw": 0.4 },
     draw: { ...STANCE, "shoulderL.pitch": 0.1, "shoulderL.roll": 0.3, "elbowL.pitch": 0.5, "shoulderR.pitch": 1.45, "shoulderR.roll": 0.45, "elbowR.pitch": 0.05, "katana.pitch": -1.5, "torso.yaw": -0.3, "pelvis.dx": 10, "thighL.pitch": 0.38, "pelvis.dy": -6 },
@@ -400,7 +420,8 @@
       p["shin" + sd + ".pitch"] = -lift;
       p["foot" + sd + ".pitch"] = lift * 0.4 - swing * 0.5;
     }
-    p["shoulderR.pitch"] = 0.06 - Math.sin(phase) * 0.28 * amt;
+    p["shoulderR.pitch"] = 0.05 - Math.sin(phase) * 0.28 * amt;
+    p["shoulderL.pitch"] = 0.05 + Math.sin(phase) * 0.22 * amt;
     p["elbowR.pitch"] = 0.15 + Math.max(0, -Math.sin(phase)) * 0.2 * amt;
     p["pelvis.dy"] = -(1 - Math.cos(phase * 2)) * 1.1 * amt;
     p["torso.yaw"] = Math.sin(phase) * 0.06 * amt;
@@ -412,7 +433,7 @@
   const ronin = {
     name: "ronin",
     build: buildRonin,
-    fit: (margin) => margin / 280,                  // room for the sword on either side
+    fit: (margin) => margin / 400,                  // small, with room for the sword on either side
     stride: 62,
     walk: roninWalk,
     *script(c) {
@@ -457,7 +478,8 @@
   function load(ch) {
     if (!models[ch.name]) { nodes = {}; ORDER = []; ch.build(); models[ch.name] = { nodes, ORDER }; }
     ({ nodes, ORDER } = models[ch.name]);
-    for (const n of Object.values(nodes)) if (n.name === "katana") n.hidden = true; else if (n.name === "hilt") n.hidden = false;
+    if (nodes.katana) { nodes.katana.hidden = true; nodes.hilt.hidden = false; }
+    if (nodes.kasa) nodes.kasa.hidden = Math.random() > 0.3;   // the straw hat, now and then
   }
 
   function solve() {
@@ -630,7 +652,7 @@
     x = 0; scale = 1;
     ch.walk(0, 1, 0);
     const [lo0, hi0] = bounds();
-    scale = Math.max(0.42, Math.min(0.85, ch.fit(margin, hi0 - lo0)));
+    scale = Math.max(ch.name === "ronin" ? 0.36 : 0.42, Math.min(ch.name === "ronin" ? 0.5 : 0.85, ch.fit(margin, hi0 - lo0)));
     [ctl.lo, ctl.hi] = bounds();
     x = dir > 0 ? -ctl.hi - 12 : innerWidth - ctl.lo + 12;
     phase = 0;

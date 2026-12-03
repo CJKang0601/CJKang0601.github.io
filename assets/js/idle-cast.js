@@ -285,12 +285,14 @@
   const rex = {
     name: "rex",
     build: buildRex,
-    fit: (margin, width) => (margin - 56) / width,   // the whole body fits in the margin
+    fit: (margin, width) => innerWidth * 0.75 / width, // three quarters of the window wide
+    behind: true,                                   // so big it walks behind the page content
     stride: 74,
     walk: rexWalk,
     *script(c) {
       // Stop with the snout just short of the text column, then look about.
-      yield* c.walkTo(c.dir > 0 ? Math.max(24 - c.lo, c.col.left - 4 - c.hi) : Math.min(innerWidth - 24 - c.hi, c.col.right + 4 - c.lo), 62);
+      // Stop in the middle of the window, a little ahead of centre.
+      yield* c.walkTo(innerWidth / 2 - (c.lo + c.hi) / 2 + c.dir * innerWidth * 0.04, 62 * scale);
       for (let s = 0; ; s += yield) rexLook(s);
     },
   };
@@ -600,13 +602,24 @@
     const [zmin, zmax] = project(pts, eyes);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     if (ch.ink) { drawInk(pts, zmin, zmax); return pts; }
-    const s = Math.max(1, 1.5 * scale);
+    const s = Math.min(2.4, Math.max(1, 1.5 * scale));
     // Four depth bands: nearer dots are darker, like the globe's shading.
     const bands = [[], [], [], []], span = zmax - zmin || 1;
-    for (let i = 0; i < pts.length; i += 3) bands[Math.min(3, ((pts[i + 2] - zmin) / span * 4) | 0)].push(pts[i], pts[i + 1]);
+    // Drawn large, the dots spread apart; fill the gaps between neighbouring
+    // dots (they are generated along lines and rings, in order) so it stays dense.
+    const extra = scale > 1.4 ? 2 : 1;
+    for (let i = 0; i < pts.length; i += 3) {
+      const band = bands[Math.min(3, ((pts[i + 2] - zmin) / span * 4) | 0)];
+      band.push(pts[i], pts[i + 1]);
+      if (extra > 1 && i + 3 < pts.length) {
+        const dx = pts[i + 3] - pts[i], dy = pts[i + 4] - pts[i + 1], d = Math.hypot(dx, dy);
+        if (d > s * 1.5 && d < 18) for (let m = 1; m < extra; m++) band.push(pts[i] + dx * m / extra, pts[i + 1] + dy * m / extra);
+      }
+    }
     ctx.fillStyle = dotColor;
+    const fade = ch.behind ? 0.7 : 1;      // lighter when it is behind the text
     [0.95, 0.72, 0.5, 0.32].forEach((a, b) => {
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = a * fade;
       ctx.beginPath();
       const arr = bands[b];
       for (let i = 0; i < arr.length; i += 2) ctx.rect(arr[i] - s / 2, arr[i + 1] - s / 2, s, s);
@@ -736,7 +749,8 @@
     x = 0; scale = 1;
     ch.walk(0, 1, 0);
     const [lo0, hi0] = bounds();
-    scale = ch.ink ? Math.max(0.26, Math.min(0.36, ch.fit(margin))) : Math.max(0.42, Math.min(0.85, ch.fit(margin, hi0 - lo0)));
+    scale = ch.ink ? Math.max(0.26, Math.min(0.36, ch.fit(margin))) : Math.max(0.42, ch.fit(margin, hi0 - lo0));
+    canvas.style.zIndex = ch.behind ? "-1" : "";
     [ctl.lo, ctl.hi] = bounds();
     x = dir > 0 ? -ctl.hi - 12 : innerWidth - ctl.lo + 12;
     phase = 0;
@@ -785,7 +799,7 @@
         x1: tr.left + Math.random() * tr.width, y1: tr.top + tr.height * (0.2 + Math.random() * 0.6),
         delay: (an / far) * 500 + Math.random() * 180,
         dur: 1200 + Math.random() * 800,
-        r: ch.ink ? Math.max(1, 1.6 * scale) * (0.6 + Math.random() * Math.random() * 2.4) : Math.max(1, 1.5 * scale) * (0.7 + Math.random() * 0.6),
+        r: ch.ink ? Math.max(1, 1.6 * scale) * (0.6 + Math.random() * Math.random() * 2.4) : Math.min(2.4, Math.max(1, 1.5 * scale)) * (0.7 + Math.random() * 0.6),
       });
     }
 

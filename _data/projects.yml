@@ -4,7 +4,9 @@
   date: 2026-01-01
   venue: 2026 · Web App
   title: Open Festival Planner
-  image: /assets/images/open-festival-planner.png
+  image: /assets/images/open-festival-planner.webp
+  image_width: 1440
+  image_height: 900
   image_alt: "Open Festival Planner — interactive schedule demo"
   url: https://cjkang0601.github.io/open-festival-planner/
   summary: "A deterministic itinerary planner for the Big Three European film festivals — Berlinale, Cannes, and Venice. Pick your dates, pass, and preferences; it solves the access-rule, transfer-time, and daily-limit constraints and returns a validated, conflict-free schedule with a reason for every rejection. Runs entirely in the browser (English / 中文), no server. The Python reference implementation and its JavaScript port are kept byte-identical by a seeded parity fuzzer in CI. Films meet algorithms."

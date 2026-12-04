@@ -601,7 +601,7 @@
       for (let k = s0; k < s1; k++) dot(pts[k * 3], pts[k * 3 + 1], r);
       ctx.fill();
     }
-    ctx.fillStyle = inkColor;
+    ctx.fillStyle = grainColor;
     ctx.globalAlpha = 0.35;
     ctx.beginPath();
     for (const [, s0, s1] of parts) for (let k = s0; k < s1; k += 3) { const j = jitter(k); if (j < 0.5) dot(pts[k * 3], pts[k * 3 + 1], 0.4 + j * 1.2); }
@@ -787,10 +787,14 @@
     inkColor = cs.getPropertyValue("--text").trim() || "#1d1d1f";
     const rgb = (c) => { ctx.fillStyle = "#000"; ctx.fillStyle = c; const h = ctx.fillStyle; return h[0] === "#" ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) : h.match(/[\d.]+/g).slice(0, 3).map(Number); };
     const ink = rgb(inkColor), paper = rgb(cs.getPropertyValue("--bg").trim() || "#fff");
+    // On dark paper the ink is pale. Keep him the same man (dark hair, pale
+    // robe) by turning the tones over, so only his outline is in pale ink.
+    const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, night = lum(paper) < lum(ink);
     shades = {};
-    shade = (t) => shades[t] || (shades[t] = `rgb(${ink.map((v, i) => Math.round(paper[i] + (v - paper[i]) * t)).join()})`);
+    shade = (t) => shades[t] || (shades[t] = `rgb(${ink.map((v, i) => Math.round(paper[i] + (v - paper[i]) * (night ? 0.95 - t * 0.72 : t))).join()})`);
+    grainColor = night ? `rgb(${paper.join()})` : inkColor;
   }
-  let shades = {}, shade = () => inkColor;
+  let shades = {}, shade = () => inkColor, grainColor = inkColor;
 
   function start() {
     if (running || !ok.matches || still.matches) return;

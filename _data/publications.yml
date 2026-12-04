@@ -2,7 +2,9 @@
 # TODO: confirm the exact months (currently estimated).
 
 - id: eagle-reid
-  image: /assets/images/papers/eagle-reid.jpg
+  image: /assets/images/papers/eagle-reid.webp
+  image_width: 1200
+  image_height: 308
   image_alt: "EAGLE-ReID architecture: global cross-modal alignment and view-manifold delta"
   date: 2026-03-01
   venue: WACV Workshop 2026
@@ -17,7 +19,9 @@
       url: https://openaccess.thecvf.com/content/WACV2026W/VReID-XFD/papers/Kang_EAGLE-ReID_Strategic_Alignment_and_Delta_Consistency_for_Extreme_Far-Distance_Aerial-Ground_WACVW_2026_paper.pdf
 
 - id: anchoring-trends
-  image: /assets/images/papers/anchoring-trends.jpg
+  image: /assets/images/papers/anchoring-trends.webp
+  image_width: 1200
+  image_height: 452
   image_alt: "Anchored multi-modal clustering and feature generation (AMCFG) architecture"
   date: 2025-10-01
   venue: ACM MM 2025
@@ -40,7 +44,9 @@
   links: []
 
 - id: progressive-alignment
-  image: /assets/images/papers/progressive-alignment.jpg
+  image: /assets/images/papers/progressive-alignment.webp
+  image_width: 1200
+  image_height: 384
   image_alt: "Framework combining a VLM and an LLM with progressive feature alignment"
   date: 2025-01-01
   venue: IEEE ICCE 2025
@@ -54,7 +60,9 @@
       url: https://ieeexplore.ieee.org/document/10930135
 
 - id: fhb
-  image: /assets/images/papers/fhb.jpg
+  image: /assets/images/papers/fhb.webp
+  image_width: 913
+  image_height: 597
   image_alt: "Pipeline: hyperspectral image, normalization, end-member extraction, classifier"
   date: 2024-09-01
   venue: arXiv 2024

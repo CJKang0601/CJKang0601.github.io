@@ -42,6 +42,19 @@ defaults:
       layout: post
       section: Blog
 
+# Built into GitHub Pages: /sitemap.xml and an Atom feed of the blog and notes.
+plugins:
+  - jekyll-sitemap
+  - jekyll-feed
+
+feed:
+  path: /feed/posts.xml   # the plugin's own feed of _posts (unused, empty): kept out of the blog feed's way
+  collections:
+    blog:
+      path: /feed.xml
+    notes:
+      path: /notes/feed.xml
+
 exclude:
   - .obsidian/
   - .trash/

@@ -6,8 +6,8 @@ page_class: page-home
 
 <section class="hero">
   <button class="portrait" type="button" aria-label="Swap photo" title="Tap to swap photo">
-    <img class="portrait-main" src="{{ '/assets/images/portrait_v2-600.jpg' | relative_url }}" width="600" height="800" alt="Cheng-Jun Kang">
-    <img class="portrait-alt" src="{{ '/assets/images/portrait-graduation.jpg' | relative_url }}" width="599" height="828" alt="Cheng-Jun Kang in graduation gown" loading="lazy">
+    <img class="portrait-main" src="{{ '/assets/images/portrait_v2-600.webp' | relative_url }}" width="600" height="800" alt="Cheng-Jun Kang" fetchpriority="high">
+    <img class="portrait-alt" data-src="{{ '/assets/images/portrait-graduation.webp' | relative_url }}" width="599" height="828" alt="Cheng-Jun Kang in graduation gown">
   </button>
   <div class="hero-text">
     <h1 class="hero-title">Hi, I'm <span class="nowrap">Cheng-Jun.</span></h1>

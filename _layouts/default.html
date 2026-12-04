@@ -16,6 +16,22 @@
       </p>
     </div>
   </footer>
-  {% if page.page_class == "page-home" or page.page_class == "page-404" %}<script src="{{ '/assets/js/figures.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>{% endif %}
+  {%- if page.page_class == "page-home" or page.page_class == "page-404" %}
+  <script>
+    // The dot figures run on wide screens with a mouse only: fetch their script only there.
+    (function () {
+      var wide = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1100px)");
+      function load() {
+        if (!wide.matches) return;
+        wide.removeEventListener("change", load);
+        var s = document.createElement("script");
+        s.src = "{{ '/assets/js/figures.js' | relative_url }}?v={{ site.time | date: '%s' }}";
+        document.body.appendChild(s);
+      }
+      wide.addEventListener("change", load);
+      load();
+    })();
+  </script>
+  {%- endif %}
 </body>
 </html>

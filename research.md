@@ -16,7 +16,7 @@ permalink: /research/
     <article class="card" id="{{ p.id }}">
       {%- if p.image %}
       {%- assign fig_url = p.links.first.url | default: "" %}
-      <{% if fig_url != "" %}a href="{{ fig_url }}"{% else %}div{% endif %} class="card-figure"><img src="{{ p.image | relative_url }}" alt="{{ p.image_alt }}" loading="lazy"></{% if fig_url != "" %}a{% else %}div{% endif %}>
+      <{% if fig_url != "" %}a href="{{ fig_url }}"{% else %}div{% endif %} class="card-figure"><img src="{{ p.image | relative_url }}" alt="{{ p.image_alt }}"{% if p.image_width %} width="{{ p.image_width }}" height="{{ p.image_height }}"{% endif %} loading="lazy"></{% if fig_url != "" %}a{% else %}div{% endif %}>
       {%- endif %}
       <div class="card-body">
         <div class="card-eyebrow">{{ p.venue }}{% if p.award %}<span class="card-award">{{ p.award }}</span>{% endif %}</div>
@@ -43,7 +43,7 @@ permalink: /research/
     {%- for p in site.data.projects %}
     <article class="card card-project" id="{{ p.id }}">
       {%- if p.image %}
-      <a class="card-media" href="{{ p.url }}"><img src="{{ p.image | relative_url }}" alt="{{ p.image_alt }}" loading="lazy"></a>
+      <a class="card-media" href="{{ p.url }}"><img src="{{ p.image | relative_url }}" alt="{{ p.image_alt }}"{% if p.image_width %} width="{{ p.image_width }}" height="{{ p.image_height }}"{% endif %} loading="lazy"></a>
       {%- endif %}
       <div class="card-body">
         <div class="card-eyebrow">{{ p.venue }}</div>

@@ -22,6 +22,27 @@
     <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
     <link rel="canonical" href="{{ page.url | absolute_url }}">
+    <link rel="alternate" type="application/atom+xml" title="{{ site.title | escape }} · Blog" href="{{ '/feed.xml' | absolute_url }}">
+    {%- if page.url == "/" %}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": {{ site.title | jsonify }},
+      "url": {{ '/' | absolute_url | jsonify }},
+      "image": {{ '/assets/images/og-card.jpg' | absolute_url | jsonify }},
+      "description": {{ site.description | jsonify }},
+      "jobTitle": "Master's student in Data Science",
+      "affiliation": { "@type": "CollegeOrUniversity", "name": "National Cheng Kung University", "url": "https://www.ncku.edu.tw/" },
+      "knowsAbout": ["Multimodal learning", "Computer vision", "Person re-identification"],
+      "sameAs": [
+        "https://github.com/{{ site.github_username }}",
+        "https://www.linkedin.com/in/{{ site.linkedin_username }}/",
+        "https://letterboxd.com/{{ site.letterboxd_username }}/"
+      ]
+    }
+    </script>
+    {%- endif %}
 
     <link rel="stylesheet" href="{{ '/assets/css/styles.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 

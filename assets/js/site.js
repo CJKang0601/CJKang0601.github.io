@@ -7,6 +7,17 @@
         });
     });
 
+    // The swapped-in photo is fetched once the page has finished loading, so
+    // it never competes with what is on screen first.
+    function loadAlt() {
+        document.querySelectorAll("img[data-src]").forEach(function (img) {
+            img.src = img.getAttribute("data-src");
+            img.removeAttribute("data-src");
+        });
+    }
+    if (document.readyState === "complete") loadAlt();
+    else window.addEventListener("load", loadAlt);
+
     // Tag filter on list pages: the URL hash (#film) picks the tag.
     var filter = document.querySelector(".tag-filter");
     if (!filter) return;

@@ -85,6 +85,16 @@ body {
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     transition: background-color 200ms ease, color 200ms ease;
+    /* A column as tall as the window, so the footer of a short page sits at the bottom. */
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+body > main {
+    flex: 1 0 auto;
+    width: 100%;
 }
 
 img {
@@ -330,6 +340,10 @@ html[data-theme="dark"] .icon-sun {
     object-position: 50% 0%;
     opacity: 0;
     transform: scale(1.04);
+}
+
+.portrait-alt:not([src]) {   /* not fetched yet (site.js) */
+    visibility: hidden;
 }
 
 @media (hover: hover) {

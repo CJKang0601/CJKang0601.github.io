@@ -109,7 +109,7 @@
   // ======================= T. rex ===========================================
   function buildRex() {
     node("root", null, [0, 0, 0]);
-    const pelvis = node("pelvis", "root", [0, 95, 0]);
+    const pelvis = node("pelvis", "root", [0, 97, 0]);
     // Ilium plates on both sides, pubis with its "boot", ischium.
     for (const z of [-8, 8]) {
       // Ilium: a long, low blade over the hip socket (dotted outline + a few struts).
@@ -124,32 +124,34 @@
     bone(pelvis, [-6, -42, 0], [26, -42, 0], 3.2, 2.4, 2.6, 7);
 
     const torso = node("torso", "pelvis", [10, 7, 0]);
-    column(torso, (t) => [t * 70, Math.sin(t * Math.PI) * 4 - t * 2, 0], 70, 2.6, 3, 9, 6, 0, 0, 7);
-    for (let x = 6; x <= 62; x += 5.2) {
-      const mid = Math.sin(((x - 4) / 60) * Math.PI);
-      const D = 18 + mid * 28, W = 10 + mid * 14;
+    // Proportions follow a measured T. rex mount: a long back and tail, and a
+    // skull about as long as the thigh bone.
+    column(torso, (t) => [t * 95, Math.sin(t * Math.PI) * 5 - t * 3, 0], 95, 2.6, 3, 10, 6, 0, 0, 7);
+    for (let x = 8; x <= 86; x += 5.6) {
+      const mid = Math.sin(((x - 4) / 84) * Math.PI);
+      const D = 20 + mid * 30, W = 10 + mid * 15;
       for (const side of [-1, 1]) {
         for (let a = 0; a <= 1.0001; a += 0.045) {
-          torso.pts.push([x - a * 9, 2 - D * a, side * (3 + W * Math.sin(Math.PI * a * 0.82))]);
+          torso.pts.push([x - a * 13, 2 - D * a, side * (3 + W * Math.sin(Math.PI * a * 0.82))]);
         }
       }
     }
-    for (let x = 12; x <= 56; x += 4.4) {  // gastralia: belly ribs
-      const mid = Math.sin(((x - 4) / 60) * Math.PI), y = 2 - (18 + mid * 28) - 4 + (x - 12) * 0.08;
+    for (let x = 14; x <= 76; x += 4.4) {  // gastralia: belly ribs
+      const mid = Math.sin(((x - 12) / 84) * Math.PI), y = 2 - (20 + mid * 30) - 2 + (x - 14) * 0.08;
       line(torso, [x - 8, y + 2, -11], [x, y, 0], 2.2);
       line(torso, [x - 8, y + 2, 11], [x, y, 0], 2.2);
     }
     for (const z of [-13, 13]) {  // tiny arms
-      bone(torso, [60, -24, z], [66, -36, z * 1.05], 1.5, 1.3, 2.6, 5);
-      bone(torso, [66, -36, z * 1.05], [74, -35, z * 1.05], 1.2, 1, 2.4, 4);
-      line(torso, [74, -35, z * 1.05], [77, -38, z * 0.95], 1.4);
-      line(torso, [74, -35, z * 1.05], [77, -36, z * 1.12], 1.4);
+      bone(torso, [84, -26, z], [90, -38, z * 1.05], 1.5, 1.3, 2.6, 5);
+      bone(torso, [90, -38, z * 1.05], [97, -37, z * 1.05], 1.2, 1, 2.4, 4);
+      line(torso, [97, -37, z * 1.05], [100, -40, z * 0.95], 1.4);
+      line(torso, [97, -37, z * 1.05], [100, -38, z * 1.12], 1.4);
     }
 
-    const neck = node("neck", "torso", [70, 2, 0]);
-    column(neck, (t) => [t * 24 + Math.sin(t * Math.PI) * 2, t * 20 + Math.sin(t * Math.PI) * 4, 0], 26, 3.6, 3.2, 6, 4, 0, 0, 4.6);
+    const neck = node("neck", "torso", [95, 2, 0]);
+    column(neck, (t) => [t * 30 + Math.sin(t * Math.PI) * 2.5, t * 26 + Math.sin(t * Math.PI) * 5, 0], 34, 6, 5, 9, 5, 0, 0, 4.2);   // short, thick neck
 
-    const head = node("head", "neck", [26, 22, 0]);
+    const head = node("head", "neck", [32, 28, 0]);
     // Skull as a dotted wireframe: lengthwise lines around elliptical cross
     // sections (deep and wide at the back, narrow at the snout) plus a few
     // rings, with the eye socket and the two big skull windows left open.
@@ -157,7 +159,7 @@
       const t = (x + 2) / 62;
       // Rounded off at the back and the snout tip.
       const cap = Math.sqrt(Math.max(0.04, 1 - Math.pow(Math.max(0, x - 50) / 11, 2))) * Math.sqrt(Math.max(0.2, 1 - Math.pow(Math.max(0, 2 - x) / 5, 2)));
-      const top0 = 13 - 3 * t - 6 * t * t, bot0 = -15 + 6 * t + 3 * t * t;
+      const top0 = 15 - 3 * t - 6 * t * t, bot0 = -19 + 9 * t + 3 * t * t;   // deep at the back, blunt snout
       const hw = (15 - t * 9) * cap, cy = (top0 + bot0) / 2, hh = (top0 - bot0) / 2 * cap;
       const top = cy + hh, bot = cy - hh;
       const y = cy + Math.sin(g) * hh, z = Math.cos(g) * hw;
@@ -202,13 +204,19 @@
     }
     for (let z = -4.5; z <= 4.5; z += 1.5) jaw.pts.push([60, -2.5, z]);
 
+    // The skull is drawn at a convenient size above; scale it to about the
+    // length of the femur.
+    const SK = 0.72;
+    for (const n of [head, jaw]) for (const q of [...n.pts, ...n.eye]) { q[0] *= SK; q[1] *= SK; q[2] *= SK; }
+    jaw.at = jaw.at.map((v) => v * SK);
+
     // Tail: three segments so it can sway.
     const tail1 = node("tail1", "pelvis", [-16, 6, 0]);
-    column(tail1, (t) => [-t * 58, -t * 3, 0], 58, 3, 2.4, 9, 6, 9, 6, 6);
-    const tail2 = node("tail2", "tail1", [-58, -3, 0]);
-    column(tail2, (t) => [-t * 56, -t * 4, 0], 56, 2.3, 1.5, 5.5, 2.5, 6, 3, 5.6);
-    const tail3 = node("tail3", "tail2", [-56, -4, 0]);
-    column(tail3, (t) => [-t * 52, -t * 2, 0], 52, 1.4, 0.5, 2, 0, 3, 0, 4.4);
+    column(tail1, (t) => [-t * 66, -t * 3, 0], 66, 3, 2.4, 9, 6, 9, 6, 6);
+    const tail2 = node("tail2", "tail1", [-66, -3, 0]);
+    column(tail2, (t) => [-t * 64, -t * 4, 0], 64, 2.3, 1.5, 5.5, 2.5, 6, 3, 5.6);
+    const tail3 = node("tail3", "tail2", [-64, -4, 0]);
+    column(tail3, (t) => [-t * 60, -t * 2, 0], 60, 1.4, 0.5, 2, 0, 3, 0, 4.4);
 
     for (const [name, z] of [["L", 12], ["R", -12]]) {
       const thigh = node("thigh" + name, "pelvis", [0, -2, z]);
@@ -217,8 +225,8 @@
       bone(shin, [0, 0, 0], [-8, -38, 0], 2.8, 2.1);
       bone(shin, [1.5, -4, 3.2], [-6.5, -36, 2.4], 1.1, 0.9, 3.6, 4);   // fibula
       const foot = node("foot" + name, "shin" + name, [-8, -38, 0]);
-      bone(foot, [0, 0, 0], [6, -17, 0], 2, 1.8, 2.8, 5);
-      const toes = node("toes" + name, "foot" + name, [6, -17, 0]);
+      bone(foot, [0, 0, 0], [6, -19, 0], 2, 1.8, 2.8, 5);
+      const toes = node("toes" + name, "foot" + name, [6, -19, 0]);
       for (const tz of [-4.5, 0, 4.5]) {
         bone(toes, [0, 0, 0], [12 + (tz ? -2 : 1), -1, tz], 1.3, 0.9, 2.2, 4);
         line(toes, [12 + (tz ? -2 : 1), -1, tz], [15 + (tz ? -2 : 1), -2.5, tz], 1);

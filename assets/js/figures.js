@@ -19,7 +19,7 @@
   if (!PAGE) return;
   const ok = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1100px)");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const RONIN_SCALE = +(location.search.match(/[?&]size=([\d.]+)/) || [])[1] || 0.42;   // ?size= to look closer
+  const RONIN_SCALE = +(location.search.match(/[?&]size=([\d.]+)/) || [])[1] || 0.6;    // ?size= to look closer
 
   // ---- 3D math (y up, x forward, z to the figure's left) -------------------
   const mul = (a, b) => [
@@ -47,6 +47,9 @@
     const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), k = Math.max(1, Math.round(L / step));
     for (let i = 0; i <= k; i++) n.pts.push(lerp3(a, b, i / k));
   }
+  // Dots on a surface carry its outward direction as p[3..5], so the ronin's
+  // far sides can be left out (seen whole, the front and back of every sleeve
+  // and fold pile up into a blur).
   // A bone as a thin tube: rings of dots along a segment, with knobbed ends.
   function bone(n, a, b, r0, r1 = r0, step = 3.2, ringN = 6) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d);
@@ -62,7 +65,8 @@
       const m = end ? ringN + 2 : ringN;
       for (let j = 0; j < m; j++) {
         const g = (j / m) * Math.PI * 2 + i * 0.5;
-        n.pts.push([c[0] + (v[0] * Math.cos(g) + w[0] * Math.sin(g)) * r, c[1] + (v[1] * Math.cos(g) + w[1] * Math.sin(g)) * r, c[2] + (v[2] * Math.cos(g) + w[2] * Math.sin(g)) * r]);
+        const o = [v[0] * Math.cos(g) + w[0] * Math.sin(g), v[1] * Math.cos(g) + w[1] * Math.sin(g), v[2] * Math.cos(g) + w[2] * Math.sin(g)];
+        n.pts.push([c[0] + o[0] * r, c[1] + o[1] * r, c[2] + o[2] * r, ...o]);
       }
     }
   }
@@ -71,7 +75,7 @@
   // lines so it reads as a surface without filling it in.
   function shell(n, a, b, rx0, rz0, rx1, rz1, ringStep = 4.5, ringN = 16, lines = 8) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), k = Math.max(1, Math.round(L / ringStep));
-    const at = (t, g) => { const c = lerp3(a, b, t); return [c[0] + Math.cos(g) * (rx0 + (rx1 - rx0) * t), c[1], c[2] + Math.sin(g) * (rz0 + (rz1 - rz0) * t)]; };
+    const at = (t, g) => { const c = lerp3(a, b, t); return [c[0] + Math.cos(g) * (rx0 + (rx1 - rx0) * t), c[1], c[2] + Math.sin(g) * (rz0 + (rz1 - rz0) * t), Math.cos(g), 0, Math.sin(g)]; };
     for (let i = 0; i <= k; i++) for (let j = 0; j < ringN; j++) n.pts.push(at(i / k, (j / ringN) * Math.PI * 2));
     const m = Math.max(1, Math.round(L / 2.2));
     for (let j = 0; j < lines; j++) for (let i = 0; i <= m; i++) n.pts.push(at(i / m, (j / lines) * Math.PI * 2 + 0.2));
@@ -79,7 +83,7 @@
   function ellipsoid(n, c, r, rings = 9, per = 18) {
     for (let i = 1; i < rings; i++) {
       const v = (i / rings) * Math.PI, y = Math.cos(v), rr = Math.sin(v), m = Math.max(5, Math.round(per * rr));
-      for (let j = 0; j < m; j++) { const g = (j / m) * Math.PI * 2 + i * 0.3; n.pts.push([c[0] + Math.cos(g) * rr * r[0], c[1] + y * r[1], c[2] + Math.sin(g) * rr * r[2]]); }
+      for (let j = 0; j < m; j++) { const g = (j / m) * Math.PI * 2 + i * 0.3; n.pts.push([c[0] + Math.cos(g) * rr * r[0], c[1] + y * r[1], c[2] + Math.sin(g) * rr * r[2], Math.cos(g) * rr, y, Math.sin(g) * rr]); }
     }
     for (let i = 0; i <= 24; i++) { const v = (i / 24) * Math.PI * 2; n.pts.push([c[0] + Math.sin(v) * r[0], c[1] + Math.cos(v) * r[1], c[2]]); }
   }
@@ -340,10 +344,11 @@
     k.hidden = true;
     k.fine = nodes.hilt.fine = true;          // drawn as fine, even strokes
     // A larger head and hat, like a small character on a game map.
-    for (const n of [nodes.head, nodes.kasa]) for (const q of n.pts) { q[0] *= 1.3; q[1] *= 1.3; q[2] *= 1.3; }
+    for (const q of nodes.head.pts) { q[0] *= 1.3; q[1] *= 1.3; q[2] *= 1.3; }
+    for (const q of nodes.kasa.pts) { q[0] *= 0.9; q[1] *= 1.3; q[2] *= 0.9; }   // the hat sits on it, no wider
     // Ink tones: dark hair, sash, hakama and hat; a paler kimono.
-    const TONE = { head: 1, kasa: 0.9, neck: 0.7, torso: 0.62, shoulderL: 0.58, shoulderR: 0.58, elbowL: 0.58, elbowR: 0.58, handL: 0.8, handR: 0.8, pelvis: 0.95 };
-    for (const n of Object.values(nodes)) n.tone = TONE[n.name] ?? 0.88;
+    const TONE = { head: 1, kasa: 0.5, neck: 0.18, torso: 0.3, shoulderL: 0.3, shoulderR: 0.3, elbowL: 0.3, elbowR: 0.3, handL: 0.15, handR: 0.15, pelvis: 0.9, footL: 0.85, footR: 0.85 };
+    for (const n of Object.values(nodes)) n.tone = TONE[n.name] ?? 0.68;   // the rest: hakama
     for (const n of Object.values(nodes)) {
       if (n.fine) continue;
       for (const q of n.pts) { q[0] += (rnd() - 0.5) * 1.8; q[1] += (rnd() - 0.5) * 1.8; q[2] += (rnd() - 0.5) * 1.8; }
@@ -497,7 +502,7 @@
     if (!models[ch.name]) { nodes = {}; ORDER = []; ch.build(); models[ch.name] = { nodes, ORDER }; }
     ({ nodes, ORDER } = models[ch.name]);
     if (nodes.katana) { nodes.katana.hidden = true; nodes.hilt.hidden = false; }
-    if (nodes.kasa) nodes.kasa.hidden = Math.random() < 0.5;   // the straw hat, on some visits
+    if (nodes.kasa) nodes.kasa.hidden = Math.random() < 0.7;   // the straw hat, on some visits
   }
 
   function solve() {
@@ -537,13 +542,21 @@
       arr.push(x + vx * sc * f, groundY - vy * sc * f, vz);
       if (vz < zmin) zmin = vz; if (vz > zmax) zmax = vz;
     };
+    const cull = ch.small;
     fine.length = tones.length = 0;
     for (const name of ORDER) {
       const n = nodes[name];
       if (n.hidden) continue;
       if (n.fine) fine.push(out.length / 3, out.length / 3 + n.pts.length);
-      if (n.tone) tones.push(out.length / 3, out.length / 3 + n.pts.length, n.tone);
-      for (const p of n.pts) { const q = app(n.R, p); put(out, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
+      const from = out.length / 3;
+      for (const p of n.pts) {
+        if (cull && !n.fine && p.length > 3) {
+          const R = n.R, a = R[0] * p[3] + R[1] * p[4] + R[2] * p[5], b = R[3] * p[3] + R[4] * p[4] + R[5] * p[5], c = R[6] * p[3] + R[7] * p[4] + R[8] * p[5];
+          if (-b * sp + (-a * sy + c * cy) * cp > 0.2) continue;   // faces away from us
+        }
+        const q = app(n.R, p); put(out, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]);
+      }
+      if (n.tone) tones.push(from, out.length / 3, n.tone);
       for (const p of n.eye) { const q = app(n.R, p); put(outEye, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
     }
     return [zmin, zmax];
@@ -566,24 +579,38 @@
     ctx.beginPath(); ctx.arc(fx, groundY, R, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    const isFine = (k) => { for (let f = 0; f < fine.length; f += 2) if (k >= fine[f] && k < fine[f + 1]) return true; return false; };
-    // Shade by the body's own depth, so a sword pointed at the visitor doesn't wash the body out.
-    let zmin = Infinity, zmax = -Infinity;
-    for (let i = 0; i < pts.length; i += 3) if (!isFine(i / 3)) { zmin = Math.min(zmin, pts[i + 2]); zmax = Math.max(zmax, pts[i + 2]); }
-    // Each dot's ink: its part's tone, a little paler the farther it is.
-    const span = zmax - zmin || 1, LEVELS = 10, bands = Array.from({ length: LEVELS + 1 }, () => []);
+    // Body parts as flat ink tones, painted back to front over a dark outline
+    // of the whole figure, like a small character on a game map; then a few
+    // darker dots for the grain of the brush, and the swords as fine lines.
+    const r = Math.max(1.3, 3 * scale), dot = (x0, y0, rr) => { ctx.moveTo(x0 + rr, y0); ctx.arc(x0, y0, rr, 0, Math.PI * 2); };
+    const parts = [];
     for (let t = 0; t < tones.length; t += 3) {
-      for (let k = tones[t]; k < tones[t + 1]; k++) {
-        const i = k * 3, j = jitter(k);
-        const a = tones[t + 2] * (1 - 0.4 * (pts[i + 2] - zmin) / span);
-        bands[Math.round(a * LEVELS)].push(pts[i], pts[i + 1], base * (0.5 + j * j * 1.4));
-      }
+      let z = 0;
+      for (let k = tones[t]; k < tones[t + 1]; k++) z += pts[k * 3 + 2];
+      parts.push([z / Math.max(1, tones[t + 1] - tones[t]), tones[t], tones[t + 1], tones[t + 2]]);
     }
+    parts.sort((p, q) => q[0] - p[0]);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = inkColor;
+    ctx.beginPath();
+    for (const [, s0, s1] of parts) for (let k = s0; k < s1; k++) dot(pts[k * 3], pts[k * 3 + 1], r + 1);
+    ctx.fill();
+    for (const [, s0, s1, tone] of parts) {
+      ctx.fillStyle = shade(tone);
+      ctx.beginPath();
+      for (let k = s0; k < s1; k++) dot(pts[k * 3], pts[k * 3 + 1], r);
+      ctx.fill();
+    }
+    ctx.fillStyle = inkColor;
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    for (const [, s0, s1] of parts) for (let k = s0; k < s1; k += 3) { const j = jitter(k); if (j < 0.5) dot(pts[k * 3], pts[k * 3 + 1], 0.4 + j * 1.2); }
+    ctx.fill();
     // Swords: a thin continuous line through their dots, in order.
     ctx.strokeStyle = inkColor;
-    ctx.lineWidth = Math.max(0.8, base * 0.55);
+    ctx.lineWidth = Math.max(1, base * 0.7);
     ctx.lineCap = "round";
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = 0.95;
     for (let f = 0; f < fine.length; f += 2) {
       ctx.beginPath();
       for (let k = fine[f]; k < fine[f + 1]; k++) {
@@ -591,20 +618,6 @@
         if (k > fine[f] && Math.hypot(px - pts[k * 3 - 3], py - pts[k * 3 - 2]) < 4 * base) ctx.lineTo(px, py); else ctx.moveTo(px, py);
       }
       ctx.stroke();
-    }
-    ctx.fillStyle = inkColor;
-    for (const [grow, a] of [[2.4, 0.07], [1, 0.95]]) {
-      bands.forEach((arr, bi) => {
-        if (!arr.length) return;
-        ctx.globalAlpha = bi / LEVELS * a;
-        ctx.beginPath();
-        for (let i = 0; i < arr.length; i += 3) {
-          const r = arr[i + 2] * 0.5 * grow;
-          ctx.moveTo(arr[i] + r, arr[i + 1]);
-          ctx.arc(arr[i], arr[i + 1], r, 0, Math.PI * 2);
-        }
-        ctx.fill();
-      });
     }
     ctx.globalAlpha = 1;
   }
@@ -683,7 +696,7 @@
   // The ronin's ground: the blank margin on one side of the text, below the header.
   let side = Math.random() < 0.5 ? -1 : 1;
   function region(sd = side) {
-    const col = textColumn(), pad = 40 * scale / 0.3;   // room for the sword
+    const col = textColumn(), pad = 28 * scale / 0.3;   // room for the sword
     const r = sd < 0 ? { x0: pad, x1: col.left - pad } : { x0: col.right + pad, x1: innerWidth - pad };
     r.y0 = 52 + 80 * scale / 0.3;
     r.y1 = innerHeight - 26;
@@ -772,7 +785,12 @@
     dotColor = cs.color;
     eyeColor = cs.getPropertyValue("--accent").trim() || "#06c";
     inkColor = cs.getPropertyValue("--text").trim() || "#1d1d1f";
+    const rgb = (c) => { ctx.fillStyle = "#000"; ctx.fillStyle = c; const h = ctx.fillStyle; return h[0] === "#" ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) : h.match(/[\d.]+/g).slice(0, 3).map(Number); };
+    const ink = rgb(inkColor), paper = rgb(cs.getPropertyValue("--bg").trim() || "#fff");
+    shades = {};
+    shade = (t) => shades[t] || (shades[t] = `rgb(${ink.map((v, i) => Math.round(paper[i] + (v - paper[i]) * t)).join()})`);
   }
+  let shades = {}, shade = () => inkColor;
 
   function start() {
     if (running || !ok.matches || still.matches) return;

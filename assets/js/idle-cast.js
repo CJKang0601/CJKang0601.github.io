@@ -3,9 +3,9 @@
  * When the visitor has not moved the mouse, scrolled or typed for a while, one
  * of two characters walks in from the left or right edge (they take turns):
  *
- *  - a T. rex skeleton, scanned from a museum mount, which gathers out of
- *    "Always exploring." in the middle of the window and turns slowly on the
- *    spot, like a turntable;
+ *  - a T. rex skeleton, scanned from a museum mount, which stops beside the
+ *    text column, lowers its head to peer at the page, then turns to look at
+ *    the visitor;
  *  - a ronin, who finds an empty margin, chooses which way to face, and
  *    practises a sword form: bow, draw, cuts, shake off, sheathe, bow. Then he
  *    may turn round and go again, or walk across to the other margin.
@@ -97,57 +97,114 @@
 
   // ======================= T. rex ===========================================
   // Not modelled by hand: the dots come from a 3D scan of a mounted T. rex
-  // skeleton, sampled evenly over its surface in Blender. The file holds Int16
-  // triples, 1/50 of a unit each, already in this file's frame (x toward the
-  // head, y up from the feet, z to its left), about 330 units nose to tail.
-  // It is fetched once on desktop; until it has arrived the ronin comes instead.
+  // skeleton, sampled evenly over its surface in Blender and split into the
+  // bones below (the mount stands with one foot raised, so the left leg is the
+  // right one mirrored; the head, lowered in the mount, is raised to look
+  // ahead). assets/data/rex-points.bin is Int16 throughout, 1/50 of a unit:
+  // the node count, then per node (in REX_NODES order) its parent's index, its
+  // joint relative to the parent (x toward the head, y up, z to its left) and
+  // its dot count, then each node's dots relative to its own joint.
+  // Fetched once on desktop; until it has arrived the ronin comes instead.
   const REX_URL = new URL("../data/rex-points.bin", document.currentScript.src);
-  const SPIN = (Math.PI * 2) / 32;   // one turn every 32 seconds
-  let rexPts = null, rexH = 1;       // null: not asked for (or failed), false: on its way
+  const REX_NODES = ["root", "pelvis", "torso", "neck", "head", "jaw", "tail1", "tail2", "tail3",
+    "thighL", "shinL", "footL", "toesL", "thighR", "shinR", "footR", "toesR"];
+  const REX_EYE = [18.6, -0.3, 8.9];   // in the orbit, relative to the head's joint
+  let rexData = null;                  // null: not asked for (or failed), false: on its way
   function fetchRex() {
-    if (rexPts !== null) return;
-    rexPts = false;
+    if (rexData !== null) return;
+    rexData = false;
     fetch(REX_URL)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
       .then((buf) => {
-        const a = new Int16Array(buf), pts = [];
-        for (let i = 0; i + 2 < a.length; i += 3) {
-          pts.push([a[i] / 50, a[i + 1] / 50, a[i + 2] / 50]);
-          rexH = Math.max(rexH, a[i + 1] / 50);
+        const a = new Int16Array(buf), n = a[0], v = (i) => a[i] / 50;
+        if (n !== REX_NODES.length) throw new Error("rex-points.bin: unexpected nodes");
+        const parts = [];
+        let k = 1 + n * 5;
+        for (let i = 0; i < n; i++) {
+          const h = 1 + i * 5, pts = [];
+          for (let j = 0; j < a[h + 4]; j++, k += 3) pts.push([v(k), v(k + 1), v(k + 2)]);
+          parts.push({ parent: a[h] < 0 ? null : REX_NODES[a[h]], at: [v(h + 1), v(h + 2), v(h + 3)], pts });
         }
-        rexPts = pts;
+        rexData = parts;
       })
-      .catch(() => { rexPts = null; });
+      .catch(() => { rexData = null; });
+  }
+  function buildRex() {
+    rexData.forEach((p, i) => { node(REX_NODES[i], p.parent, p.at).pts = p.pts; });
+    const [ex, ey, ez] = REX_EYE;
+    for (const z of [-1, 1]) {                                               // glowing eyes
+      for (let a = 0; a < Math.PI * 2; a += 0.6) nodes.head.eye.push([ex + Math.cos(a) * 1.4, ey + Math.sin(a) * 1.4, z * ez]);
+      nodes.head.eye.push([ex, ey, z * ez]);
+    }
+  }
+
+  function rexWalk(phase, amt, t) {
+    rest();
+    for (const [side, off] of [["L", 0], ["R", Math.PI]]) {
+      const p = phase + off;
+      const swing = Math.sin(p) * 0.38 * amt;
+      const lift = Math.max(0, Math.cos(p)) * 0.75 * amt;
+      nodes["thigh" + side].pitch = swing;
+      nodes["shin" + side].pitch = -lift;
+      nodes["foot" + side].pitch = lift * 0.55 - swing * 0.4;
+      nodes["toes" + side].pitch = -(swing - lift + (lift * 0.55 - swing * 0.4)) * 0.9;
+    }
+    nodes.pelvis.lift = [0, -(1 - Math.cos(phase * 2)) * 1.6 * amt, 0];
+    nodes.pelvis.roll = Math.sin(phase) * 0.025 * amt;
+    nodes.torso.pitch = Math.sin(phase * 2) * 0.012 * amt;
+    nodes.neck.pitch = -0.08 + Math.sin(phase * 2 + 0.6) * 0.04 * amt;
+    nodes.head.pitch = 0.06 - Math.sin(phase * 2 + 0.6) * 0.04 * amt;
+    nodes.tail1.yaw = Math.sin(phase) * 0.06 * amt;
+    nodes.tail2.yaw = Math.sin(phase - 0.6) * 0.08 * amt;
+    nodes.tail3.yaw = Math.sin(phase - 1.2) * 0.1 * amt;
+    nodes.tail1.pitch = 0.04;
+    nodes.jaw.pitch = -0.04 - Math.max(0, Math.sin(t * 0.7)) * 0.04;
+  }
+
+  // Curious, lamp-like looking: lower the head toward the page and tilt it,
+  // pause, then swing round to look at the visitor and tilt the other way.
+  function rexLook(s) {
+    rest();
+    const breathe = Math.sin(s * 1.5);
+    const down = ease((s - 0.3) / 1.4);
+    const cyc = Math.max(0, s - 1.8) % 10;
+    const atYou = ease((cyc - 3.2) / 0.9) - ease((cyc - 7.2) / 1.0);      // turn to the visitor and back
+    const tilt = -ease(cyc / 0.7) + ease((cyc - 1.8) / 0.6) * 0.6       // tilt at the page
+               + ease((cyc - 4.4) / 0.6) * 0.9 - ease((cyc - 6.4) / 0.7) * 0.5;
+    const sniff = cyc > 8.4 && cyc < 9.6 ? Math.sin((cyc - 8.4) / 1.2 * Math.PI * 3) : 0;
+    nodes.pelvis.lift = [0, -down * 6 + breathe * 0.4, 0];
+    nodes.pelvis.pitch = -down * 0.06;
+    nodes.torso.pitch = -down * 0.05 + breathe * 0.006;
+    nodes.neck.pitch = -0.08 - down * 0.4 + atYou * 0.3;
+    nodes.neck.yaw = atYou * 0.35 * dir;
+    nodes.head.pitch = 0.06 - down * 0.16 + atYou * 0.08 + sniff * 0.03;
+    nodes.head.yaw = atYou * 0.55 * dir;
+    nodes.head.roll = tilt * 0.32 * dir;
+    nodes.jaw.pitch = -0.04 - Math.abs(sniff) * 0.1;
+    for (const sd of ["L", "R"]) {                                          // crouch a little
+      nodes["thigh" + sd].pitch = down * 0.16;
+      nodes["shin" + sd].pitch = -down * 0.3;
+      nodes["foot" + sd].pitch = down * 0.14;
+    }
+    nodes.tail1.pitch = 0.04 + down * 0.05;
+    nodes.tail1.yaw = Math.sin(s * 0.8) * 0.05;
+    nodes.tail2.yaw = Math.sin(s * 0.8 - 0.7) * 0.08;
+    nodes.tail3.yaw = Math.sin(s * 0.8 - 1.4) * 0.12;
   }
 
   const rex = {
     name: "rex",
-    build: () => { node("root", null, [0, 0, 0]).pts = rexPts; },
-    ready: () => Array.isArray(rexPts),
-    // Three quarters of the window wide, but never taller than about half of it.
-    fit: (margin, width) => Math.min(innerWidth * 0.75 / width, innerHeight * 0.5 / rexH),
-    behind: true,                                   // so big it stands behind the page content
+    build: buildRex,
+    ready: () => Array.isArray(rexData),
+    fit: (margin, width) => innerWidth * 0.75 / width, // three quarters of the window wide
+    behind: true,                                   // so big it walks behind the page content
     cloud: true,                                    // scanned dots, in no particular order
-    stride: 1,
-    walk() {},
+    stride: 68,
+    walk: rexWalk,
     *script(c) {
-      // Gather out of the lede in the middle of the window (the dissolve,
-      // played backwards), then turn slowly on the spot like a turntable.
-      x = innerWidth / 2;
-      const yaw0 = viewYaw;
-      // Seen from slightly above, whatever swings toward the visitor drops
-      // lower on screen: lift it so no turn takes a foot below the window.
-      let low = 0;
-      for (let a = 0; a < 24; a++) {
-        const p = [];
-        viewYaw = yaw0 + (a / 24) * Math.PI * 2;
-        project(p, []);
-        for (let i = 1; i < p.length; i += 3) low = Math.max(low, p[i]);
-      }
-      viewYaw = yaw0;
-      raise = Math.max(0, low - (innerHeight - 10));
-      startGather(nodes.root.pts.length);
-      for (let t = 0; ; t += yield) viewYaw = yaw0 + t * SPIN * c.dir;
+      // Stop in the middle of the window, a little ahead of centre, then look about.
+      yield* c.walkTo(innerWidth / 2 - (c.lo + c.hi) / 2 + c.dir * innerWidth * 0.04, 62 * scale);
+      for (let s = 0; ; s += yield) rexLook(s);
     },
   };
 
@@ -365,8 +422,7 @@
   // to 1 (back), where it stands higher up and smaller.
   let x = 0, depth = 0, dir = 1, scale = 0.8, viewYaw = 0.4;
   const FLOOR = 220, RISE = 80, SHRINK = 0.35;   // depth 1 = 220 px of walking, 80 px up, 35% smaller
-  let raise = 0;                                 // extra lift off the window's bottom edge
-  const ground = () => innerHeight - 10 - depth * RISE - raise;
+  const ground = () => innerHeight - 10 - depth * RISE;
   const PITCH = 0.16, FOCAL = 1100;
   const fine = [];   // [start, end) point ranges of nodes drawn as fine strokes
   const yawFor = (d) => (d > 0 ? 0.42 : Math.PI - 0.42);
@@ -455,7 +511,6 @@
   function draw() {
     const pts = [], eyes = [];
     const [zmin, zmax] = project(pts, eyes);
-    if (gather) gatherPts(pts);
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     if (ch.ink) { drawInk(pts, zmin, zmax); return pts; }
     const s = Math.min(2.4, Math.max(1, 1.5 * scale));
@@ -494,39 +549,6 @@
       ctx.fill();
     }
     return pts;
-  }
-
-  // Dots drawn out of the lede (or the site name) to their places: the
-  // dissolve, played backwards. Per dot: start x, y; control-point offset from
-  // its place dx, dy; delay and duration in ms. A dot not yet set off is NaN,
-  // which the canvas skips.
-  let gather = null;
-  function startGather(n) {
-    const r = pickTarget().getBoundingClientRect(), ps = new Float32Array(n * 6);
-    for (let k = 0; k < ps.length; k += 6) {
-      ps[k] = r.left + Math.random() * r.width;
-      ps[k + 1] = r.top + r.height * (0.2 + Math.random() * 0.6);
-      ps[k + 2] = (Math.random() - 0.5) * 220;
-      ps[k + 3] = -70 - Math.random() * 160;
-      ps[k + 4] = Math.random() * 900;
-      ps[k + 5] = 1300 + Math.random() * 900;
-    }
-    gather = { t0: performance.now(), ps };
-  }
-  function gatherPts(pts) {
-    const now = performance.now() - gather.t0, ps = gather.ps;
-    let moving = false;
-    for (let i = 0, k = 0; i < pts.length && k < ps.length; i += 3, k += 6) {
-      const u = (now - ps[k + 4]) / ps[k + 5];
-      if (u >= 1) continue;
-      moving = true;
-      if (u <= 0) { pts[i] = pts[i + 1] = NaN; continue; }
-      const b = ease(u), a = 1 - b;
-      const cx = pts[i] + ps[k + 2], cy = pts[i + 1] + ps[k + 3];
-      pts[i] = a * a * ps[k] + 2 * a * b * cx + b * b * pts[i];
-      pts[i + 1] = a * a * ps[k + 1] + 2 * a * b * cy + b * b * pts[i + 1];
-    }
-    if (!moving) gather = null;
   }
 
   function textColumn() {
@@ -640,7 +662,7 @@
     viewYaw = yawFor(dir);
     const col = ctl.col = textColumn();
     const margin = Math.min(col.left, innerWidth - col.right);
-    x = 0; scale = 1; raise = 0;
+    x = 0; scale = 1;
     ch.walk(0, 1, 0);
     const [lo0, hi0] = bounds();
     scale = ch.ink ? Math.max(0.26, Math.min(0.36, ch.fit(margin))) : Math.max(0.42, ch.fit(margin, hi0 - lo0));
@@ -668,7 +690,6 @@
     cancelAnimationFrame(raf);
     if (canvas) canvas.remove();
     canvas = null;
-    gather = null;
     state = "off";
   }
 
@@ -677,8 +698,7 @@
     if (state !== "on") return;
     state = "dust";
     cancelAnimationFrame(raf);
-    const all = draw(), pts = [];
-    for (let i = 0; i < all.length; i += 3) if (all[i] === all[i]) pts.push(all[i], all[i + 1], all[i + 2]);   // skip dots still waiting to gather
+    const pts = draw();
 
     const target = pickTarget();
     const tr = target.getBoundingClientRect();

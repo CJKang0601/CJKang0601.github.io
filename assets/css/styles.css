@@ -1441,18 +1441,12 @@ html[data-theme="dark"] .mm-shadow { fill: rgba(255, 255, 255, 0.1); }
     text-align: center;
 }
 
-/* ---- Idle visitors (assets/js/idle-cast.js) ---- */
-.idle-cast {
+/* ---- Dot figures (assets/js/figures.js) ---- */
+.figure-cast {
     position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
+    left: 0;
+    top: 0;
     z-index: 40;
     pointer-events: none;
     color: var(--muted);
-}
-.lede-explore, .site-brand { transition: color 0.6s ease, text-shadow 0.6s ease; }
-.lede-explore.idle-glow, .site-brand.idle-glow {
-    color: var(--accent);
-    text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
 }

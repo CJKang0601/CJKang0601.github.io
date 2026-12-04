@@ -11,7 +11,7 @@ page_class: page-home
   </button>
   <div class="hero-text">
     <h1 class="hero-title">Hi, I'm <span class="nowrap">Cheng-Jun.</span></h1>
-    <p class="hero-lede">I study multimodal learning and computer vision at NCKU, and spend the rest of my time with films, books, and notes. <span class="lede-explore" data-idle-target>Always exploring.</span></p>
+    <p class="hero-lede">I study multimodal learning and computer vision at NCKU, and spend the rest of my time with films, books, and notes. <span class="lede-explore">Always exploring.</span></p>
     {% include social-links.html %}
   </div>
 </section>

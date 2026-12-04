@@ -1,30 +1,25 @@
-/* Idle visitors: 3D figures drawn as clouds of dots, like the visitor globe.
+/* Small figures drawn as clouds of dots, like the visitor globe.
  *
- * When the visitor has not moved the mouse, scrolled or typed for a while, one
- * of two characters walks in from the left or right edge (they take turns):
+ * Home page: a little ronin, drawn like ink wash and seen from above like a
+ * character on a handheld game's overworld map, lives in the blank margin
+ * beside the text. He wanders about, practises sword forms, and kneels to
+ * rest; when he is still and the pointer comes near, he turns his head to it.
+ * Now and then he walks off the bottom of the window and comes back up in the
+ * other margin.
  *
- *  - a T. rex skeleton, scanned from a museum mount, which stops beside the
- *    text column, lowers its head to peer at the page, then turns to look at
- *    the visitor;
- *  - a ronin, who finds an empty margin, chooses which way to face, and
- *    practises a sword form: bow, draw, cuts, shake off, sheathe, bow. Then he
- *    may turn round and go again, or walk across to the other margin.
+ * 404 page: a T. rex skeleton, scanned from a museum mount, walks in behind
+ * the message, lowers its head to peer at the page, then looks at the visitor.
  *
- * As soon as the visitor moves again the figure's dots blow away and drift
- * into "Always exploring." on the home page (or into the site name in the
- * header when that line is not on screen), which glows for a moment.
- *
- * Desktop only (fine pointer, wide window); off with reduced motion and while
- * the tab is hidden. Appears at most a few times per visit.
- * Add ?rex or ?ronin to the URL to see that one after two seconds.
+ * Desktop only (fine pointer, wide window); off with reduced motion, paused
+ * while the tab is hidden.
  */
 (() => {
-  const FORCE = (location.search.match(/[?&](rex|ronin)\b/) || [])[1];
-  const IDLE_MS = FORCE ? 2000 : 45000;
-  const MAX_PER_VISIT = FORCE ? 99 : 3;
+  const main = document.getElementById("content");
+  const PAGE = main && main.classList.contains("page-home") ? "home" : main && main.classList.contains("page-404") ? "404" : null;
+  if (!PAGE) return;
   const ok = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1100px)");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  if (document.querySelector(".mini-me")) return;  // the 404 page has its own character
+  const RONIN_SCALE = +(location.search.match(/[?&]size=([\d.]+)/) || [])[1] || 0.42;   // ?size= to look closer
 
   // ---- 3D math (y up, x forward, z to the figure's left) -------------------
   const mul = (a, b) => [
@@ -112,8 +107,7 @@
   //   sorted along a space-filling curve, so the steps are small and gzip well).
   // The left leg holds no dots of its own: it is the right one mirrored.
   //
-  // Fetched only once the visitor has been still a while (most never are, and
-  // never download it); until it has arrived the ronin comes instead.
+  // Fetched only on the 404 page, after the page itself has loaded.
   const REX_URL = new URL("../data/rex-points.bin", document.currentScript.src);
   const REX_NODES = ["root", "pelvis", "torso", "neck", "head", "jaw", "tail1", "tail2", "tail3",
     "thighL", "shinL", "footL", "toesL", "thighR", "shinR", "footR", "toesR"];
@@ -125,7 +119,7 @@
     rexData = false;
     fetch(REX_URL, { priority: "low" })
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-      .then((buf) => { rexData = decodeRex(buf); })
+      .then((buf) => { rexData = decodeRex(buf); start(); })
       .catch(() => { rexData = null; });
   }
   function decodeRex(buf) {
@@ -250,15 +244,15 @@
   const rex = {
     name: "rex",
     build: buildRex,
-    ready: () => Array.isArray(rexData),
-    fit: (margin, width) => innerWidth * 0.75 / width, // three quarters of the window wide
+    pitch: 0.16,                                    // seen nearly from the side
+    fit: (width) => innerWidth * 0.75 / width,      // three quarters of the window wide
     behind: true,                                   // so big it walks behind the page content
     cloud: true,                                    // scanned dots, in no particular order
     stride: STEP / DUTY,                            // the body moves as far as a planted foot is carried back
     walk: rexWalk,
     *script(c) {
       // Stop in the middle of the window, a little ahead of centre, then look about.
-      yield* c.walkTo(innerWidth / 2 - (c.lo + c.hi) / 2 + c.dir * innerWidth * 0.04, 62 * scale);
+      yield* c.walkTo(innerWidth / 2 - (c.lo + c.hi) / 2 + c.dir * innerWidth * 0.04, gy, 62 * scale);
       for (let s = 0; ; s += yield) rexLook(s);
     },
   };
@@ -345,6 +339,11 @@
     }
     k.hidden = true;
     k.fine = nodes.hilt.fine = true;          // drawn as fine, even strokes
+    // A larger head and hat, like a small character on a game map.
+    for (const n of [nodes.head, nodes.kasa]) for (const q of n.pts) { q[0] *= 1.3; q[1] *= 1.3; q[2] *= 1.3; }
+    // Ink tones: dark hair, sash, hakama and hat; a paler kimono.
+    const TONE = { head: 1, kasa: 0.9, neck: 0.7, torso: 0.62, shoulderL: 0.58, shoulderR: 0.58, elbowL: 0.58, elbowR: 0.58, handL: 0.8, handR: 0.8, pelvis: 0.95 };
+    for (const n of Object.values(nodes)) n.tone = TONE[n.name] ?? 0.88;
     for (const n of Object.values(nodes)) {
       if (n.fine) continue;
       for (const q of n.pts) { q[0] += (rnd() - 0.5) * 1.8; q[1] += (rnd() - 0.5) * 1.8; q[2] += (rnd() - 0.5) * 1.8; }
@@ -368,7 +367,12 @@
     kesa: { ...STANCE, "shoulderR.pitch": 1.0, "shoulderR.roll": 0.25, "elbowR.pitch": 0.15, "shoulderL.pitch": 0.95, "shoulderL.roll": 0.45, "elbowL.pitch": 0.3, "katana.pitch": -1.35, "katana.roll": 0.6, "torso.pitch": -0.1, "torso.yaw": -0.28, "pelvis.dx": 14, "pelvis.dy": -7, "thighL.pitch": 0.4, "shinL.pitch": -0.2, "thighR.pitch": -0.32 },
     chiburi: { ...STANCE, ...HAND_ON_SAYA, "shoulderR.pitch": 0.75, "shoulderR.roll": 0.75, "elbowR.pitch": 0.35, "katana.pitch": -1.2, "torso.yaw": -0.12 },
     sheathe: { ...HAND_ON_SAYA, "shoulderR.pitch": 0.85, "shoulderR.roll": -0.52, "elbowR.pitch": 1.3, "katana.pitch": 1.15, "katana.yaw": 0.4, "torso.yaw": 0.15 },
+    // Resting: down on one knee on the way, then kneeling (seiza), sitting on
+    // the heels with the hands on the thighs; breathing between seiza and seizaIn.
+    kneel: { "pelvis.dy": -38, "thighL.pitch": 1.4, "shinL.pitch": -1.4, "thighR.pitch": -0.05, "shinR.pitch": -1.55, "footR.pitch": -1.5, "torso.pitch": -0.12, "shoulderL.pitch": 0.35, "elbowL.pitch": 0.5, "shoulderR.pitch": 0.25, "elbowR.pitch": 0.4, "head.pitch": -0.1 },
+    seiza: { "pelvis.dy": -64, "thighL.pitch": 1.3, "shinL.pitch": -2.87, "footL.pitch": -1.6, "thighR.pitch": 1.3, "shinR.pitch": -2.87, "footR.pitch": -1.6, "torso.pitch": -0.03, "shoulderL.pitch": 0.5, "shoulderL.roll": -0.08, "elbowL.pitch": 0.8, "shoulderR.pitch": 0.5, "shoulderR.roll": 0.08, "elbowR.pitch": 0.8, "neck.pitch": -0.08, "head.pitch": -0.22 },
   };
+  P.seizaIn = { ...P.seiza, "torso.pitch": 0.0, "shoulderL.pitch": 0.47, "shoulderR.pitch": 0.47, "pelvis.dy": -63.3, "head.pitch": -0.2 };
 
   function applyPose(p) {
     rest();
@@ -402,34 +406,73 @@
     applyPose(p);
   }
 
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const ronin = {
     name: "ronin",
     build: buildRonin,
-    fit: (margin) => margin / 600,                  // small, with room for the sword on either side
+    pitch: 1.0,                                     // looking down on him, like an overworld map
+    small: true,                                    // a small canvas that travels with him
     stride: 62,
     ink: true,                                      // drawn like ink wash, not grey dots
     walk: roninWalk,
     *script(c) {
-      // He walks in on a slant to a free spot in a margin (usually the near
-      // one), chooses any direction to face, and practises; then he may face
-      // another way, move to another spot, or cross to the other margin.
-      let side = Math.random() < 0.6 ? -c.dir : c.dir;   // -1 left margin, 1 right margin
-      const spot = (sd) => {
-        const w = sd < 0 ? c.col.left : innerWidth - c.col.right;
-        return (sd < 0 ? w / 2 : c.col.right + w / 2) + (Math.random() - 0.5) * w * 0.35;
-      };
-      yield* c.walkTo(spot(side), 90, Math.random());
+      yield* sitDown(c, 4 + Math.random() * 6);     // found resting
       for (;;) {
-        yield* c.turnTo(Math.random() * Math.PI * 2);
-        yield* form(c);
-        yield* c.hold(P.stand, 1 + Math.random());
         const r = Math.random();
-        if (r < 0.4) { side = -side; yield* c.walkTo(spot(side), 110, Math.random()); }
-        else if (r < 0.75) yield* c.walkTo(spot(side), 80, Math.random());
+        if (r < 0.36) yield* wander(c);
+        else if (r < 0.66) { yield* c.turnTo(Math.random() * Math.PI * 2); yield* (Math.random() < 0.55 ? form(c) : suburi(c)); }
+        else if (r < 0.88) { yield* c.walkTo(...c.spot(), 34); yield* sitDown(c, 10 + Math.random() * 14); }
+        else yield* c.cross();
+        yield* lookAbout(c);
       }
     },
   };
+
+  function* wander(c) {
+    for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) {
+      yield* c.walkTo(...c.spot(), 30 + Math.random() * 14);
+      yield* c.hold(P.stand, 0.4 + Math.random() * 1.4);
+    }
+  }
+  function* lookAbout(c) {
+    const a = Math.random() < 0.5 ? 1 : -1;
+    c.calm = true;
+    yield* c.play([
+      [P.stand, 0.4, 0.5 + Math.random()],
+      [{ ...P.stand, "neck.yaw": 0.75 * a, "head.pitch": 0.02 }, 0.6, 0.7 + Math.random()],
+      [{ ...P.stand, "neck.yaw": -0.6 * a }, 0.9, 0.5 + Math.random()],
+      [P.stand, 0.6, 0.4 + Math.random()],
+    ]);
+    c.calm = false;
+  }
+  // Kneel, mostly facing the visitor, breathe, glance about now and then, get up.
+  function* sitDown(c, secs) {
+    yield* c.turnTo(Math.PI / 2 + (Math.random() - 0.5) * 1.6);
+    yield* c.play([[P.kneel, 0.8, 0.15], [P.seiza, 0.9, 0.2]]);
+    c.calm = true;
+    let glance = 2 + Math.random() * 4, turn = 0, want = 0;
+    for (let t = 0; t < secs;) {
+      const dt = yield;
+      t += dt;
+      if ((glance -= dt) < 0) { want = want ? 0 : (Math.random() - 0.5) * 1.4; glance = 2 + Math.random() * 5; }
+      turn += (want - turn) * Math.min(1, dt * 2);
+      applyPose({ ...mix(P.seiza, P.seizaIn, (Math.sin(t * 1.3) + 1) / 2), "neck.yaw": turn });
+    }
+    c.calm = false;
+    curPose = { ...P.seiza, "neck.yaw": turn };
+    yield* c.play([[P.kneel, 0.7, 0.15], [P.stand, 0.8, 0.3]]);
+  }
+  const drawSword = () => { nodes.hilt.hidden = true; nodes.katana.hidden = false; };
+  const sheatheSword = () => { nodes.hilt.hidden = false; nodes.katana.hidden = true; };
+  // Practice swings: raise overhead, cut straight down, again and again.
+  function* suburi(c) {
+    const swings = [];
+    for (let i = 0, n = 4 + Math.floor(Math.random() * 4); i < n; i++) swings.push([P.jodan, 0.42, 0.1], [P.cut, 0.14, 0.28]);
+    yield* c.play([
+      [P.stand, 0.3, 0.2], [P.reach, 0.5, 0.12, drawSword], [P.draw, 0.2, 0.4], [P.chudan, 0.6, 0.6],
+      ...swings,
+      [P.chudan, 0.6, 0.6], [P.chiburi, 0.28, 0.5], [P.sheathe, 0.8, 0.1, sheatheSword], [P.stand, 0.7, 0.3],
+    ]);
+  }
 
   // The sword form, as key poses: [pose, seconds to reach it, seconds to hold].
   function* form(c) {
@@ -439,16 +482,14 @@
     }
     yield* c.play([
       [P.stand, 0.4, 0.3], [P.bow, 0.9, 0.5], [P.stand, 0.8, 0.5],
-      [P.reach, 0.55, 0.15, () => { nodes.hilt.hidden = true; nodes.katana.hidden = false; }],
+      [P.reach, 0.55, 0.15, drawSword],
       [P.draw, 0.2, 0.55], [P.chudan, 0.7, 0.8],
       ...cuts,
       [P.chiburi, 0.28, 0.6],
-      [P.sheathe, 0.8, 0.1, () => { nodes.hilt.hidden = false; nodes.katana.hidden = true; }],
+      [P.sheathe, 0.8, 0.1, sheatheSword],
       [P.stand, 0.7, 0.4], [P.bow, 0.9, 0.5], [P.stand, 0.8, 0.2],
     ]);
   }
-
-  const CAST = { rex, ronin };
 
   // ======================= Engine ===========================================
   const models = {};
@@ -456,7 +497,7 @@
     if (!models[ch.name]) { nodes = {}; ORDER = []; ch.build(); models[ch.name] = { nodes, ORDER }; }
     ({ nodes, ORDER } = models[ch.name]);
     if (nodes.katana) { nodes.katana.hidden = true; nodes.hilt.hidden = false; }
-    if (nodes.kasa) nodes.kasa.hidden = Math.random() > 0.3;   // the straw hat, now and then
+    if (nodes.kasa) nodes.kasa.hidden = Math.random() < 0.5;   // the straw hat, on some visits
   }
 
   function solve() {
@@ -473,19 +514,21 @@
   }
 
   let canvas, ctx, dpr = 1, dotColor = "#888", eyeColor = "#06c", inkColor = "#1d1d1f";
-  // The figure stands on a floor: x across the screen, depth from 0 (front)
-  // to 1 (back), where it stands higher up and smaller.
-  let x = 0, depth = 0, dir = 1, scale = 0.8, viewYaw = 0.4;
-  const FLOOR = 220, RISE = 80, SHRINK = 0.35;   // depth 1 = 220 px of walking, 80 px up, 35% smaller
-  const ground = () => innerHeight - 10 - depth * RISE;
-  const PITCH = 0.16, FOCAL = 1100;
+  // (x, gy): where the figure's feet are, in viewport pixels. The floor is
+  // seen at `pitch` from the horizontal: a step toward the visitor moves the
+  // feet down the screen by sin(pitch) of a step across.
+  let x = 0, gy = 0, dir = 1, scale = 0.8, viewYaw = 0.4, pitch = 0.16;
+  const ground = () => gy;
+  const FOCAL = 1100;
   const fine = [];   // [start, end) point ranges of nodes drawn as fine strokes
+  const tones = [];  // [start, end, tone] point ranges, for the ink
   const yawFor = (d) => (d > 0 ? 0.42 : Math.PI - 0.42);
+  const wrap = (a) => ((a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
 
   function project(out, outEye) {
     solve();
-    const cy = Math.cos(viewYaw), sy = Math.sin(viewYaw), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
-    const groundY = ground(), sc = scale * (1 - depth * SHRINK);
+    const cy = Math.cos(viewYaw), sy = Math.sin(viewYaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const groundY = ground(), sc = scale;
     let zmin = Infinity, zmax = -Infinity;
     const put = (arr, w) => {
       const vx = w[0] * cy + w[2] * sy, vz0 = -w[0] * sy + w[2] * cy;
@@ -494,11 +537,12 @@
       arr.push(x + vx * sc * f, groundY - vy * sc * f, vz);
       if (vz < zmin) zmin = vz; if (vz > zmax) zmax = vz;
     };
-    fine.length = 0;
+    fine.length = tones.length = 0;
     for (const name of ORDER) {
       const n = nodes[name];
       if (n.hidden) continue;
       if (n.fine) fine.push(out.length / 3, out.length / 3 + n.pts.length);
+      if (n.tone) tones.push(out.length / 3, out.length / 3 + n.pts.length, n.tone);
       for (const p of n.pts) { const q = app(n.R, p); put(out, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
       for (const p of n.eye) { const q = app(n.R, p); put(outEye, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
     }
@@ -508,30 +552,32 @@
   // Ink wash: dots of uneven size, each with a faint bleed around it; near
   // strokes are dense ink, far ones diluted. A soft wash marks the ground.
   const jitter = (k) => ((Math.imul(k + 1, 2654435761) >>> 0) / 4294967296);
-  function drawInk(pts, zmin, zmax) {
-    const groundY = ground(); let span = zmax - zmin || 1; const base = Math.max(1, 1.6 * scale * (1 - depth * SHRINK));
+  function drawInk(pts) {
+    const groundY = ground(), base = Math.max(1, 1.6 * scale), R = 34 * scale;
     let fx = 0, n = 0;
-    for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] > groundY - 6 * scale) { fx += pts[i]; n++; }
+    for (let i = 0; i < pts.length; i += 3) if (Math.abs(pts[i + 1] - groundY) < 6 * scale) { fx += pts[i]; n++; }
     fx = n ? fx / n : x;
-    const g = ctx.createRadialGradient(fx, groundY, 0, fx, groundY, 70 * scale);
+    const g = ctx.createRadialGradient(fx, groundY, 0, fx, groundY, R);
     g.addColorStop(0, inkColor); g.addColorStop(1, "transparent");
     ctx.save();
-    ctx.globalAlpha = 0.16;
-    ctx.translate(fx, groundY); ctx.scale(1, 0.12); ctx.translate(-fx, -groundY);
+    ctx.globalAlpha = 0.18;
+    ctx.translate(fx, groundY); ctx.scale(1, Math.sin(pitch) * 0.75); ctx.translate(-fx, -groundY);
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(fx, groundY, 70 * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(fx, groundY, R, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    const bands = [[], [], [], []];
     const isFine = (k) => { for (let f = 0; f < fine.length; f += 2) if (k >= fine[f] && k < fine[f + 1]) return true; return false; };
     // Shade by the body's own depth, so a sword pointed at the visitor doesn't wash the body out.
-    zmin = Infinity; zmax = -Infinity;
+    let zmin = Infinity, zmax = -Infinity;
     for (let i = 0; i < pts.length; i += 3) if (!isFine(i / 3)) { zmin = Math.min(zmin, pts[i + 2]); zmax = Math.max(zmax, pts[i + 2]); }
-    span = zmax - zmin || 1;
-    for (let i = 0; i < pts.length; i += 3) {
-      const k = i / 3, j = jitter(k);
-      if (isFine(k)) continue;
-      bands[Math.min(3, ((pts[i + 2] - zmin) / span * 4) | 0)].push(pts[i], pts[i + 1], base * (0.5 + j * j * 1.4));
+    // Each dot's ink: its part's tone, a little paler the farther it is.
+    const span = zmax - zmin || 1, LEVELS = 10, bands = Array.from({ length: LEVELS + 1 }, () => []);
+    for (let t = 0; t < tones.length; t += 3) {
+      for (let k = tones[t]; k < tones[t + 1]; k++) {
+        const i = k * 3, j = jitter(k);
+        const a = tones[t + 2] * (1 - 0.4 * (pts[i + 2] - zmin) / span);
+        bands[Math.round(a * LEVELS)].push(pts[i], pts[i + 1], base * (0.5 + j * j * 1.4));
+      }
     }
     // Swords: a thin continuous line through their dots, in order.
     ctx.strokeStyle = inkColor;
@@ -547,10 +593,10 @@
       ctx.stroke();
     }
     ctx.fillStyle = inkColor;
-    const alpha = [0.92, 0.62, 0.36, 0.18];
-    for (const [k, grow, a] of [[1, 2.4, 0.07], [0, 1, 1]]) {
+    for (const [grow, a] of [[2.4, 0.07], [1, 0.95]]) {
       bands.forEach((arr, bi) => {
-        ctx.globalAlpha = alpha[bi] * a;
+        if (!arr.length) return;
+        ctx.globalAlpha = bi / LEVELS * a;
         ctx.beginPath();
         for (let i = 0; i < arr.length; i += 3) {
           const r = arr[i + 2] * 0.5 * grow;
@@ -563,9 +609,25 @@
     ctx.globalAlpha = 1;
   }
 
+  // The ronin's canvas is a small box that travels with him; the rex's covers
+  // the window.
+  const BOX = { w: 170, h: 160, ax: 85, ay: 108 };   // at scale 0.3: size, and where the feet are
+  let boxX = NaN, boxY = NaN;
+  function frameCanvas() {
+    if (!ch.small) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight); return; }
+    const k = scale / 0.3, ox = Math.round(x - BOX.ax * k), oy = Math.round(gy - BOX.ay * k);
+    if (ox !== boxX || oy !== boxY) { canvas.style.transform = `translate(${ox}px, ${oy}px)`; boxX = ox; boxY = oy; }
+    ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr);
+    ctx.clearRect(ox, oy, BOX.w * k, BOX.h * k);
+  }
+
+  let attend = 0;   // extra turn of the ronin's head, toward the pointer
   function draw() {
     const pts = [], eyes = [];
+    const neck = ch.small && nodes.neck, kept = neck ? neck.yaw : 0;
+    if (neck) neck.yaw = kept + attend;
     const [zmin, zmax] = project(pts, eyes);
+    if (neck) neck.yaw = kept;
     if (ch.cloud) {
       // The scanned legs are posed bone by bone, with nothing keeping the feet
       // down: lift the whole figure so its lowest dot stands on the floor.
@@ -577,23 +639,12 @@
         for (let i = 1; i < eyes.length; i += 3) eyes[i] -= over;
       }
     }
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    if (ch.ink) { drawInk(pts, zmin, zmax); return pts; }
+    frameCanvas();
+    if (ch.ink) { drawInk(pts); return; }
     const s = Math.min(2.4, Math.max(1, 1.5 * scale));
     // Four depth bands: nearer dots are darker, like the globe's shading.
     const bands = [[], [], [], []], span = zmax - zmin || 1;
-    // Drawn large, the dots spread apart; fill the gaps between neighbouring
-    // dots (they are generated along lines and rings, in order) so it stays dense.
-    // Scanned dots are in no order and dense enough already.
-    const extra = scale > 1.4 && !ch.cloud ? 2 : 1;
-    for (let i = 0; i < pts.length; i += 3) {
-      const band = bands[Math.min(3, ((pts[i + 2] - zmin) / span * 4) | 0)];
-      band.push(pts[i], pts[i + 1]);
-      if (extra > 1 && i + 3 < pts.length) {
-        const dx = pts[i + 3] - pts[i], dy = pts[i + 4] - pts[i + 1], d = Math.hypot(dx, dy);
-        if (d > s * 1.5 && d < 18) for (let m = 1; m < extra; m++) band.push(pts[i] + dx * m / extra, pts[i + 1] + dy * m / extra);
-      }
-    }
+    for (let i = 0; i < pts.length; i += 3) bands[Math.min(3, ((pts[i + 2] - zmin) / span * 4) | 0)].push(pts[i], pts[i + 1]);
     ctx.fillStyle = dotColor;
     const fade = ch.behind ? 0.7 : 1;      // lighter when it is behind the text
     [0.95, 0.72, 0.5, 0.32].forEach((a, b) => {
@@ -614,7 +665,6 @@
       for (let i = za < zb ? 0 : half, end = i + half; i < end; i += 3) ctx.rect(eyes[i] - s / 2, eyes[i + 1] - s / 2, s, s);
       ctx.fill();
     }
-    return pts;
   }
 
   function textColumn() {
@@ -630,34 +680,46 @@
     return [lo, hi];
   }
 
+  // The ronin's ground: the blank margin on one side of the text, below the header.
+  let side = Math.random() < 0.5 ? -1 : 1;
+  function region(sd = side) {
+    const col = textColumn(), pad = 40 * scale / 0.3;   // room for the sword
+    const r = sd < 0 ? { x0: pad, x1: col.left - pad } : { x0: col.right + pad, x1: innerWidth - pad };
+    r.y0 = 52 + 80 * scale / 0.3;
+    r.y1 = innerHeight - 26;
+    return r;
+  }
+  const roomy = (r) => r.x1 - r.x0 > 30 && r.y1 - r.y0 > 120;
+
   // ---- Script helpers (generators; each `yield` waits one frame and gets dt) --
   let ch, phase = 0, curPose = {};
   const ctl = {
-    dir: 1, col: null, lo: 0, hi: 0,
-    // Walk in a straight line to (tx, td) on the floor. The ronin first turns
+    dir: 1, lo: 0, hi: 0, calm: false,
+    spot() { const r = region(); return [r.x0 + Math.random() * (r.x1 - r.x0), r.y0 + Math.random() * (r.y1 - r.y0)]; },
+    // Walk in a straight line to (tx, ty) on the floor. The ronin first turns
     // to face where he is going; the rex only ever walks across.
-    *walkTo(tx, speed0, td = depth) {
-      const mx = tx - x, mz = (td - depth) * FLOOR, L = Math.hypot(mx, mz);
+    *walkTo(tx, ty, speed0) {
+      const mx = tx - x, mz = (ty - gy) / Math.sin(pitch), L = Math.hypot(mx, mz);
       if (L < 0.5) return;
-      if (ch.name === "ronin") yield* ctl.turnTo(Math.atan2(-mz, mx));
-      const sx = x, sd = depth;
+      if (ch.small) yield* ctl.turnTo(Math.atan2(mz, mx));
+      const sx = x, sy = gy, slow = ch.small ? 14 : 70, settle = ch.small ? 6 : 20;
       for (let gone = 0; gone < L - 0.5;) {
         const remaining = L - gone;
-        const speed = speed0 * Math.min(1, Math.max(0.3, remaining / 70));
+        const speed = speed0 * Math.min(1, Math.max(0.3, remaining / slow));
         const dt = yield;
         gone = Math.min(L, gone + speed * dt);
-        x = sx + mx * gone / L;
-        depth = sd + (td - sd) * gone / L;
+        x = sx + (tx - sx) * gone / L;
+        gy = sy + (ty - sy) * gone / L;
         phase += dt * speed / (scale * ch.stride / Math.PI);   // stride matches ground speed
-        ch.walk(phase, Math.min(1, remaining / 20), phase);
+        ch.walk(phase, Math.min(1, remaining / settle), phase);
       }
       ch.walk(phase, 0, phase);
-      curPose = ch.name === "ronin" ? { ...P.stand } : {};
+      curPose = ch.small ? { ...P.stand } : {};
     },
     // Turn on the spot to heading h (0 = toward the right edge, PI/2 = toward
     // the visitor, -PI/2 = away), the short way round.
     *turnTo(h) {
-      const diff = ((h - viewYaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+      const diff = wrap(h - viewYaw);
       if (Math.abs(diff) < 0.02) return;
       const from = viewYaw, secs = 0.35 + Math.abs(diff) / Math.PI * 0.7;
       dir = ctl.dir = Math.cos(h) >= 0 ? 1 : -1;
@@ -673,7 +735,9 @@
     *hold(p, secs) {
       applyPose(p);
       curPose = p;
+      ctl.calm = true;
       for (let t = 0; t < secs;) t += yield;
+      ctl.calm = false;
     },
     *play(keys) {
       for (const [p, reach, hold, after] of keys) {
@@ -688,59 +752,76 @@
         for (let t = 0; t < hold;) t += yield;
       }
     },
+    // Off the bottom of the window, and back up into the other margin.
+    *cross() {
+      yield* ctl.walkTo(x, innerHeight + 90 * scale / 0.3, 40);
+      side = -side;
+      const r = region();
+      x = r.x0 + Math.random() * (r.x1 - r.x0);
+      yield* ctl.walkTo(...ctl.spot(), 40);
+    },
   };
 
   // ---- Lifecycle -----------------------------------------------------------
-  let state = "off", timer = 0, raf = 0, shown = 0, last = 0, run = null;
+  let running = false, raf = 0, last = 0, lastDraw = 0, run = null;
+  let px = -1e4, py = -1e4;   // the pointer
 
-  function nextCharacter() {
-    if (FORCE) return CAST[FORCE].ready && !CAST[FORCE].ready() ? null : CAST[FORCE];
-    let i = +(sessionStorage.getItem("idle-cast") ?? Math.floor(Math.random() * 2));
-    const due = [rex, ronin][i % 2];
-    if (due.ready && !due.ready()) return ronin;   // the rex's dots have not arrived: he keeps his turn
-    sessionStorage.setItem("idle-cast", String((i + 1) % 2));
-    return due;
-  }
-
-  function enter() {
-    if (state !== "off" || shown >= MAX_PER_VISIT || !ok.matches || still.matches || document.hidden) return;
-    const next = nextCharacter();
-    if (!next) { fetchRex(); timer = setTimeout(enter, 500); return; }   // ?rex: wait for the dots
-    shown++;
-    ch = next;
-    load(ch);
-    canvas = document.createElement("canvas");
-    canvas.className = "idle-cast";
-    canvas.setAttribute("aria-hidden", "true");
-    document.body.appendChild(canvas);
-    dpr = Math.min(2, devicePixelRatio || 1);
-    canvas.width = innerWidth * dpr;
-    canvas.height = innerHeight * dpr;
-    ctx = canvas.getContext("2d");
-    ctx.scale(dpr, dpr);
+  function readColors() {
+    if (!canvas) return;
     const cs = getComputedStyle(canvas);
     dotColor = cs.color;
     eyeColor = cs.getPropertyValue("--accent").trim() || "#06c";
     inkColor = cs.getPropertyValue("--text").trim() || "#1d1d1f";
+  }
 
-    dir = ctl.dir = Math.random() < 0.5 ? 1 : -1;      // 1: comes in from the left, facing right
-    depth = ch.name === "ronin" ? Math.random() : 0;
-    viewYaw = yawFor(dir);
-    const col = ctl.col = textColumn();
-    const margin = Math.min(col.left, innerWidth - col.right);
-    x = 0; scale = 1;
-    ch.walk(0, 1, 0);
-    const [lo0, hi0] = bounds();
-    scale = ch.ink ? Math.max(0.26, Math.min(0.36, ch.fit(margin))) : Math.max(0.42, ch.fit(margin, hi0 - lo0));
-    canvas.style.zIndex = ch.behind ? "-1" : "";
-    [ctl.lo, ctl.hi] = bounds();
-    x = dir > 0 ? -ctl.hi - 12 : innerWidth - ctl.lo + 12;
-    phase = 0;
+  function start() {
+    if (running || !ok.matches || still.matches) return;
+    if (PAGE === "404" && !Array.isArray(rexData)) { fetchRex(); return; }   // starts again once the dots arrive
+    ch = PAGE === "404" ? rex : ronin;
+    load(ch);
+    pitch = ch.pitch;
+    phase = 0; attend = 0; curPose = {};
+    if (ch.small) {
+      scale = RONIN_SCALE;
+      if (!roomy(region())) { side = -side; if (!roomy(region())) return; }
+      [x, gy] = ctl.spot();
+      viewYaw = Math.PI / 2 + (Math.random() - 0.5) * 2;
+      dir = ctl.dir = Math.cos(viewYaw) >= 0 ? 1 : -1;
+    } else {
+      // It stands on the footer's top edge when the footer is on screen (it is behind the page).
+      const foot = document.querySelector(".site-footer"), ft = foot ? foot.getBoundingClientRect().top : Infinity;
+      gy = Math.min(innerHeight - 10, ft - 4);
+      dir = ctl.dir = Math.random() < 0.5 ? 1 : -1;      // 1: comes in from the left, facing right
+      viewYaw = yawFor(dir);
+      x = 0; scale = 1;
+      ch.walk(0, 1, 0);
+      const [lo0, hi0] = bounds();
+      scale = Math.max(0.42, ch.fit(hi0 - lo0));
+      [ctl.lo, ctl.hi] = bounds();
+      x = dir > 0 ? -ctl.hi - 12 : innerWidth - ctl.lo + 12;
+    }
+    canvas = document.createElement("canvas");
+    canvas.className = "figure-cast";
+    canvas.setAttribute("aria-hidden", "true");
+    dpr = Math.min(2, devicePixelRatio || 1);
+    const w = ch.small ? Math.ceil(BOX.w * scale / 0.3) : innerWidth, h = ch.small ? Math.ceil(BOX.h * scale / 0.3) : innerHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    canvas.style.width = w + "px"; canvas.style.height = h + "px";
+    if (ch.behind) canvas.style.zIndex = "-1";
+    boxX = boxY = NaN;
+    document.body.appendChild(canvas);
+    ctx = canvas.getContext("2d");
+    readColors();
     run = ch.script(ctl);
     run.next();
-    state = "on";
-    last = performance.now();
+    running = true;
+    resume();
+  }
+
+  function resume() {
     cancelAnimationFrame(raf);
+    if (!running || document.hidden) return;
+    last = performance.now();
     raf = requestAnimationFrame(tick);
   }
 
@@ -748,108 +829,38 @@
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     run.next(dt);
-    draw();
+    // He turns his head toward the pointer when it comes near and he is not busy.
+    let want = 0;
+    if (ch.small && ctl.calm && Math.hypot(px - x, py - gy + 30 * scale / 0.3) < 170) {
+      const kept = nodes.neck.yaw;
+      want = Math.max(-1.2, Math.min(1.2, wrap(Math.atan2((py - gy) / Math.sin(pitch), px - x) - viewYaw))) - kept;
+      want = Math.max(-1.3 - kept, Math.min(1.3 - kept, want));
+    }
+    const turning = Math.abs(want - attend) > 0.01;
+    attend += (want - attend) * Math.min(1, dt * 5);
+    // Calm (standing, sitting): a few frames a second is plenty.
+    if (!ctl.calm || turning || now - lastDraw > 70) { draw(); lastDraw = now; }
     raf = requestAnimationFrame(tick);
   }
 
-  function hide() {
+  function stop() {
     cancelAnimationFrame(raf);
     if (canvas) canvas.remove();
     canvas = null;
-    state = "off";
+    running = false;
+    ctl.calm = false;
   }
 
-  // ---- Dissolve into dust --------------------------------------------------
-  function dissolve(cx, cy) {
-    if (state !== "on") return;
-    state = "dust";
-    cancelAnimationFrame(raf);
-    const pts = draw();
-
-    const target = pickTarget();
-    const tr = target.getBoundingClientRect();
-    let far = 1;
-    for (let i = 0; i < pts.length; i += 3) far = Math.max(far, Math.hypot(pts[i] - cx, pts[i + 1] - cy));
-    const ps = [];
-    for (let i = 0; i < pts.length; i += 3) {
-      const px = pts[i], py = pts[i + 1];
-      const ax = px - cx, ay = py - cy, an = Math.hypot(ax, ay) || 1;
-      ps.push({
-        x0: px, y0: py,
-        // Blown away from the pointer and upward, then drawn to the target.
-        c1x: px + ax / an * (40 + Math.random() * 110), c1y: py - 70 - Math.random() * 160 + ay / an * 30,
-        x1: tr.left + Math.random() * tr.width, y1: tr.top + tr.height * (0.2 + Math.random() * 0.6),
-        delay: (an / far) * 500 + Math.random() * 180,
-        dur: 1200 + Math.random() * 800,
-        r: ch.ink ? Math.max(1, 1.6 * scale) * (0.6 + Math.random() * Math.random() * 2.4) : Math.min(2.4, Math.max(1, 1.5 * scale)) * (0.7 + Math.random() * 0.6),
-      });
-    }
-
-    const start = performance.now();
-    let glowed = false;
-    const frame = (now) => {
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      ctx.fillStyle = ch.ink ? inkColor : dotColor;
-      let alive = 0, arrived = 0;
-      for (const p of ps) {
-        const u = (now - start - p.delay) / p.dur;
-        if (u >= 1) { arrived++; continue; }
-        alive++;
-        const e = u <= 0 ? 0 : 1 - Math.pow(1 - u, 2.2) * (1 - u * 0.2);
-        const a = 1 - e, b = e;
-        const px = a * a * p.x0 + 2 * a * b * p.c1x + b * b * p.x1;
-        const py = a * a * p.y0 + 2 * a * b * p.c1y + b * b * p.y1;
-        ctx.globalAlpha = 0.85 * (1 - Math.max(0, u - 0.75) / 0.25);
-        ctx.fillRect(px - p.r / 2, py - p.r / 2, p.r, p.r);
-      }
-      if (!glowed && arrived > ps.length * 0.45) {
-        glowed = true;
-        target.classList.add("idle-glow");
-        setTimeout(() => target.classList.remove("idle-glow"), 1600);
-      }
-      if (alive) raf = requestAnimationFrame(frame);
-      else { hide(); schedule(); }
-    };
-    raf = requestAnimationFrame(frame);
-  }
-
-  function pickTarget() {
-    const lede = document.querySelector("[data-idle-target]");
-    if (lede) {
-      const r = lede.getBoundingClientRect();
-      if (r.top > 60 && r.bottom < innerHeight - 20) return lede;
-    }
-    return document.querySelector(".site-brand") || document.body;
-  }
-
-  // ---- Idle detection ------------------------------------------------------
-  let lastX = -1, lastY = -1;
-  let prefetch = 0;
-  function schedule() {
-    clearTimeout(timer);
-    clearTimeout(prefetch);
-    if (state !== "off") return;
-    timer = setTimeout(enter, IDLE_MS);
-    prefetch = setTimeout(fetchRex, IDLE_MS / 3);   // the rex's dots, well before he may be needed
-  }
-  function activity(e) {
-    if (state === "on") dissolve(e.clientX ?? innerWidth / 2, e.clientY ?? innerHeight / 2);
-    else schedule();
-  }
-  addEventListener("mousemove", (e) => {
-    if (Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) < 3) return;  // ignore jitter
-    lastX = e.clientX; lastY = e.clientY;
-    activity(e);
-  }, { passive: true });
-  ["wheel", "scroll", "keydown", "pointerdown", "touchstart"].forEach((type) =>
-    addEventListener(type, activity, { passive: true }));
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { clearTimeout(timer); if (state === "on") hide(); }
-    else schedule();
-  });
+  addEventListener("pointermove", (e) => { px = e.clientX; py = e.clientY; }, { passive: true });
+  document.addEventListener("visibilitychange", resume);
+  let resizing = 0;
   addEventListener("resize", () => {
-    if (state === "on") hide();
-    schedule();
+    clearTimeout(resizing);
+    resizing = setTimeout(() => {
+      stop(); start();   // the margins have moved: start again somewhere in one of them
+    }, 150);
   });
-  schedule();
+  for (const m of [ok, still]) m.addEventListener("change", () => { stop(); start(); });
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+  start();
 })();

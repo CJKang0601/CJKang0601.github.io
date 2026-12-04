@@ -100,34 +100,56 @@
   // skeleton, sampled evenly over its surface in Blender and split into the
   // bones below (the mount stands with one foot raised, so the left leg is the
   // right one mirrored; the head, lowered in the mount, is raised to look
-  // ahead). assets/data/rex-points.bin is Int16 throughout, 1/50 of a unit:
-  // the node count, then per node (in REX_NODES order) its parent's index, its
-  // joint relative to the parent (x toward the head, y up, z to its left) and
-  // its dot count, then each node's dots relative to its own joint.
-  // Fetched once on desktop; until it has arrived the ronin comes instead.
+  // ahead).
+  //
+  // assets/data/rex-points.bin, packed small (about 28 KB gzipped):
+  //   Int16 header, lengths in 1/50 of a unit: the node count, then per node
+  //   (in REX_NODES order) its parent's index, its joint relative to the
+  //   parent (x toward the head, y up, z to its left), its dot count, and the
+  //   low corner and size of the box holding its dots;
+  //   then per node its dots as bytes, 0-255 across that box: all x, then all
+  //   y, then all z, each stored as the step from the dot before (the dots are
+  //   sorted along a space-filling curve, so the steps are small and gzip well).
+  // The left leg holds no dots of its own: it is the right one mirrored.
+  //
+  // Fetched only once the visitor has been still a while (most never are, and
+  // never download it); until it has arrived the ronin comes instead.
   const REX_URL = new URL("../data/rex-points.bin", document.currentScript.src);
   const REX_NODES = ["root", "pelvis", "torso", "neck", "head", "jaw", "tail1", "tail2", "tail3",
     "thighL", "shinL", "footL", "toesL", "thighR", "shinR", "footR", "toesR"];
-  const REX_EYE = [18.6, -0.3, 8.9];   // in the orbit, relative to the head's joint
+  const REX_MIRROR = { thighL: "thighR", shinL: "shinR", footL: "footR", toesL: "toesR" };
+  const REX_EYE = [18, -4.8, 8.9];    // in the orbit, relative to the head's joint
   let rexData = null;                  // null: not asked for (or failed), false: on its way
   function fetchRex() {
-    if (rexData !== null) return;
+    if (rexData !== null || !ok.matches || still.matches) return;
     rexData = false;
-    fetch(REX_URL)
+    fetch(REX_URL, { priority: "low" })
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-      .then((buf) => {
-        const a = new Int16Array(buf), n = a[0], v = (i) => a[i] / 50;
-        if (n !== REX_NODES.length) throw new Error("rex-points.bin: unexpected nodes");
-        const parts = [];
-        let k = 1 + n * 5;
-        for (let i = 0; i < n; i++) {
-          const h = 1 + i * 5, pts = [];
-          for (let j = 0; j < a[h + 4]; j++, k += 3) pts.push([v(k), v(k + 1), v(k + 2)]);
-          parts.push({ parent: a[h] < 0 ? null : REX_NODES[a[h]], at: [v(h + 1), v(h + 2), v(h + 3)], pts });
-        }
-        rexData = parts;
-      })
+      .then((buf) => { rexData = decodeRex(buf); })
       .catch(() => { rexData = null; });
+  }
+  function decodeRex(buf) {
+    const n = new Int16Array(buf, 0, 1)[0], H = 11;   // header values per node
+    if (n !== REX_NODES.length) throw new Error("rex-points.bin: unexpected nodes");
+    const h = new Int16Array(buf, 0, 1 + n * H), bytes = new Uint8Array(buf, (1 + n * H) * 2);
+    const parts = {};
+    let off = 0;
+    REX_NODES.forEach((name, i) => {
+      const b = 1 + i * H, count = h[b + 4], pts = [];
+      for (let j = 0; j < count; j++) pts.push([0, 0, 0]);
+      for (let ax = 0; ax < 3; ax++) {
+        const lo = h[b + 5 + ax] / 50, size = h[b + 8 + ax] / 50 / 255;
+        for (let j = 0, v = 0; j < count; j++) {
+          v = (v + bytes[off++]) & 255;
+          // Half a step of fixed jitter, so the dots don't sit on a visible grid.
+          const jit = ((Math.imul(j * 3 + ax + 1, 2654435761) >>> 0) / 4294967296 - 0.5) * 0.9;
+          pts[j][ax] = lo + (v + jit) * size;
+        }
+      }
+      parts[name] = { parent: h[b] < 0 ? null : REX_NODES[h[b]], at: [h[b + 1] / 50, h[b + 2] / 50, h[b + 3] / 50], pts };
+    });
+    for (const [l, r] of Object.entries(REX_MIRROR)) parts[l].pts = parts[r].pts.map(([px, py, pz]) => [px, py, -pz]);
+    return REX_NODES.map((name) => parts[name]);
   }
   function buildRex() {
     rexData.forEach((p, i) => { node(REX_NODES[i], p.parent, p.at).pts = p.pts; });
@@ -138,18 +160,51 @@
     }
   }
 
+  // Walking: each foot follows a step cycle measured against the ground (planted
+  // for most of it and carried back at the body's speed, then lifted and swung
+  // forward), and the leg reaches for it: thigh and shin solved as two bones in
+  // the side plane, the long foot bone turned only to lift the heel at push-off.
+  // The hips sink a little while walking, as real legs walk bent.
+  const DUTY = 0.62, STEP = 36, STEP_AT = -8, STEP_LIFT = 12, WALK_SINK = 6;
+  const angle = (v) => Math.atan2(v[1], v[0]);
+  function legTo(side, bx, by, footTurn, toeTurn) {
+    const th = nodes["thigh" + side], fem = nodes["shin" + side].at, tib = nodes["foot" + side].at, met = nodes["toes" + side].at;
+    const lf = Math.hypot(fem[0], fem[1]), lt = Math.hypot(tib[0], tib[1]);
+    const c = Math.cos(footTurn), s = Math.sin(footTurn);
+    const ax = bx - (met[0] * c - met[1] * s), ay = by - (met[0] * s + met[1] * c);    // ankle
+    const dx = ax - th.at[0], dy = ay - th.at[1];
+    const d = Math.min(Math.hypot(dx, dy), (lf + lt) * 0.999);
+    const fa = Math.atan2(dy, dx) + Math.acos(Math.max(-1, Math.min(1, (lf * lf + d * d - lt * lt) / (2 * lf * d))));  // knee forward
+    const kx = th.at[0] + lf * Math.cos(fa), ky = th.at[1] + lf * Math.sin(fa);
+    const ta = Math.atan2(ay - ky, ax - kx);
+    const p1 = fa - angle(fem), p2 = ta - angle(tib) - p1;
+    th.pitch = p1;
+    nodes["shin" + side].pitch = p2;
+    nodes["foot" + side].pitch = footTurn - p1 - p2;
+    nodes["toes" + side].pitch = toeTurn - footTurn;
+  }
   function rexWalk(phase, amt, t) {
     rest();
+    const sink = -(WALK_SINK + (1 - Math.cos(phase * 2)) * 1.6) * amt;
     for (const [side, off] of [["L", 0], ["R", Math.PI]]) {
-      const p = phase + off;
-      const swing = Math.sin(p) * 0.38 * amt;
-      const lift = Math.max(0, Math.cos(p)) * 0.75 * amt;
-      nodes["thigh" + side].pitch = swing;
-      nodes["shin" + side].pitch = -lift;
-      nodes["foot" + side].pitch = lift * 0.55 - swing * 0.4;
-      nodes["toes" + side].pitch = -(swing - lift + (lift * 0.55 - swing * 0.4)) * 0.9;
+      const n = ["thigh", "shin", "foot", "toes"].map((b) => nodes[b + side].at);
+      const bx0 = n[0][0] + n[1][0] + n[2][0] + n[3][0], by0 = n[0][1] + n[1][1] + n[2][1] + n[3][1];   // ball of the foot at rest
+      const u = (((phase + off) / (2 * Math.PI)) % 1 + 1) % 1;
+      let x, y = 0, heel, toe = 0;
+      if (u < DUTY) {                                     // planted, carried back
+        const q = u / DUTY;
+        x = STEP_AT + STEP - 2 * STEP * q;
+        heel = -0.5 * ease((q - 0.5) / 0.5);
+      } else {                                            // lifted and swung forward
+        const q = (u - DUTY) / (1 - DUTY);
+        x = STEP_AT - STEP + 2 * STEP * ease(q);
+        y = STEP_LIFT * Math.sin(Math.PI * q);
+        heel = -0.5 * (1 - ease(q * 1.6));
+        toe = -0.45 * Math.sin(Math.PI * q);
+      }
+      legTo(side, bx0 + x * amt, by0 + y * amt - sink, heel * amt, toe * amt);
     }
-    nodes.pelvis.lift = [0, -(1 - Math.cos(phase * 2)) * 1.6 * amt, 0];
+    nodes.pelvis.lift = [0, sink, 0];
     nodes.pelvis.roll = Math.sin(phase) * 0.025 * amt;
     nodes.torso.pitch = Math.sin(phase * 2) * 0.012 * amt;
     nodes.neck.pitch = -0.08 + Math.sin(phase * 2 + 0.6) * 0.04 * amt;
@@ -199,7 +254,7 @@
     fit: (margin, width) => innerWidth * 0.75 / width, // three quarters of the window wide
     behind: true,                                   // so big it walks behind the page content
     cloud: true,                                    // scanned dots, in no particular order
-    stride: 68,
+    stride: STEP / DUTY,                            // the body moves as far as a planted foot is carried back
     walk: rexWalk,
     *script(c) {
       // Stop in the middle of the window, a little ahead of centre, then look about.
@@ -511,6 +566,17 @@
   function draw() {
     const pts = [], eyes = [];
     const [zmin, zmax] = project(pts, eyes);
+    if (ch.cloud) {
+      // The scanned legs are posed bone by bone, with nothing keeping the feet
+      // down: lift the whole figure so its lowest dot stands on the floor.
+      let low = -Infinity;
+      for (let i = 1; i < pts.length; i += 3) if (pts[i] > low) low = pts[i];
+      const over = low - ground();
+      if (over > 0) {
+        for (let i = 1; i < pts.length; i += 3) pts[i] -= over;
+        for (let i = 1; i < eyes.length; i += 3) eyes[i] -= over;
+      }
+    }
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     if (ch.ink) { drawInk(pts, zmin, zmax); return pts; }
     const s = Math.min(2.4, Math.max(1, 1.5 * scale));
@@ -758,9 +824,13 @@
 
   // ---- Idle detection ------------------------------------------------------
   let lastX = -1, lastY = -1;
+  let prefetch = 0;
   function schedule() {
     clearTimeout(timer);
-    if (state === "off") timer = setTimeout(enter, IDLE_MS);
+    clearTimeout(prefetch);
+    if (state !== "off") return;
+    timer = setTimeout(enter, IDLE_MS);
+    prefetch = setTimeout(fetchRex, IDLE_MS / 3);   // the rex's dots, well before he may be needed
   }
   function activity(e) {
     if (state === "on") dissolve(e.clientX ?? innerWidth / 2, e.clientY ?? innerHeight / 2);
@@ -781,6 +851,5 @@
     if (state === "on") hide();
     schedule();
   });
-  if (ok.matches && !still.matches) fetchRex();
   schedule();
 })();

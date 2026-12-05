@@ -2,6 +2,18 @@
  "username": "cjk0601",
  "films": [
   {
+   "title": "Hayao Miyazaki and the Heron",
+   "year": "2024",
+   "watched": "2026-12-05",
+   "rating": 5.0,
+   "liked": true,
+   "rewatch": true,
+   "url": "https://letterboxd.com/cjk0601/film/hayao-miyazaki-and-the-heron/",
+   "poster": "https://a.ltrbxd.com/resized/film-poster/1/1/7/5/1/7/5/1175175-hayao-miyazaki-and-the-heron-0-600-0-900-crop.jpg?v=30888ae574",
+   "review": "先看完蒼鷺與少年 再來看看這部吧 你會得到更多\n\n在這 AI 盛行的年代 手搓的藝術 想法的淬煉 分鏡畫功的體現\n我覺得我想說的更多 \n但最終我只是想謝謝宮崎駿 謝謝高畑勳 謝謝吉卜力\n在這個時代有這些片的陪伴真是太好了 太好了",
+   "spoilers": false
+  },
+  {
    "title": "I Play Rocky",
    "year": "2026",
    "watched": "2026-12-04",

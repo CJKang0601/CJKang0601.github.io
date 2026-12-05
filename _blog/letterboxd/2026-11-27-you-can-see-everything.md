@@ -7,7 +7,7 @@ description: "老實說 我紀錄片看得蠻少的 不知道這樣拍是不是�
 source: "letterboxd"
 film_title: "You Can See Everything"
 film_year: "2026"
-rating: 4.5
+rating: 4.0
 liked: false
 rewatch: false
 spoilers: false

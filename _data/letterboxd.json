@@ -2,6 +2,18 @@
  "username": "cjk0601",
  "films": [
   {
+   "title": "I Play Rocky",
+   "year": "2026",
+   "watched": "2026-12-04",
+   "rating": 3.0,
+   "liked": true,
+   "rewatch": false,
+   "url": "https://letterboxd.com/cjk0601/film/i-play-rocky/",
+   "poster": "https://a.ltrbxd.com/resized/film-poster/1/1/7/0/2/2/8/1170228-i-play-rocky-0-600-0-900-crop.jpg?v=d568ec1f72",
+   "review": "兩個貴人，一個追夢的人\n乏善可陳，但還是看得到靈魂\n\n“I'd rather be an optimist and be wrong, than be a pessimist and be right.”",
+   "spoilers": false
+  },
+  {
    "title": "The Devils",
    "year": "1971",
    "watched": "2026-11-29",
@@ -17,7 +29,7 @@
    "title": "You Can See Everything",
    "year": "2026",
    "watched": "2026-11-27",
-   "rating": 4.5,
+   "rating": 4.0,
    "liked": false,
    "rewatch": false,
    "url": "https://letterboxd.com/cjk0601/film/you-can-see-everything/",

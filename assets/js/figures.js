@@ -42,57 +42,6 @@
     return nodes[name];
   }
   function rest() { for (const n of Object.values(nodes)) { n.yaw = n.pitch = n.roll = 0; n.lift = [0, 0, 0]; } }
-  const lerp3 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-  function line(n, a, b, step = 2.4) {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), k = Math.max(1, Math.round(L / step));
-    for (let i = 0; i <= k; i++) n.pts.push(lerp3(a, b, i / k));
-  }
-  // Dots on a surface carry its outward direction as p[3..5], so the ronin's
-  // far sides can be left out (seen whole, the front and back of every sleeve
-  // and fold pile up into a blur).
-  // A bone as a thin tube: rings of dots along a segment, with knobbed ends.
-  function bone(n, a, b, r0, r1 = r0, step = 3.2, ringN = 6) {
-    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d);
-    const u = d.map((x) => x / L);
-    let p = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
-    let v = [u[1] * p[2] - u[2] * p[1], u[2] * p[0] - u[0] * p[2], u[0] * p[1] - u[1] * p[0]];
-    const vl = Math.hypot(...v); v = v.map((x) => x / vl);
-    const w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    const k = Math.max(1, Math.round(L / step));
-    for (let i = 0; i <= k; i++) {
-      const t = i / k, end = i === 0 || i === k;
-      const r = (r0 + (r1 - r0) * t) * (end ? 1.35 : 1), c = lerp3(a, b, t);
-      const m = end ? ringN + 2 : ringN;
-      for (let j = 0; j < m; j++) {
-        const g = (j / m) * Math.PI * 2 + i * 0.5;
-        const o = [v[0] * Math.cos(g) + w[0] * Math.sin(g), v[1] * Math.cos(g) + w[1] * Math.sin(g), v[2] * Math.cos(g) + w[2] * Math.sin(g)];
-        n.pts.push([c[0] + o[0] * r, c[1] + o[1] * r, c[2] + o[2] * r, ...o]);
-      }
-    }
-  }
-
-  // An elliptical shell (cloth, a head): rings along a segment, plus lengthwise
-  // lines so it reads as a surface without filling it in.
-  function shell(n, a, b, rx0, rz0, rx1, rz1, ringStep = 4.5, ringN = 16, lines = 8) {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), k = Math.max(1, Math.round(L / ringStep));
-    const at = (t, g) => { const c = lerp3(a, b, t); return [c[0] + Math.cos(g) * (rx0 + (rx1 - rx0) * t), c[1], c[2] + Math.sin(g) * (rz0 + (rz1 - rz0) * t), Math.cos(g), 0, Math.sin(g)]; };
-    for (let i = 0; i <= k; i++) for (let j = 0; j < ringN; j++) n.pts.push(at(i / k, (j / ringN) * Math.PI * 2));
-    const m = Math.max(1, Math.round(L / 2.2));
-    for (let j = 0; j < lines; j++) for (let i = 0; i <= m; i++) n.pts.push(at(i / m, (j / lines) * Math.PI * 2 + 0.2));
-  }
-  function ellipsoid(n, c, r, rings = 9, per = 18) {
-    for (let i = 1; i < rings; i++) {
-      const v = (i / rings) * Math.PI, y = Math.cos(v), rr = Math.sin(v), m = Math.max(5, Math.round(per * rr));
-      for (let j = 0; j < m; j++) { const g = (j / m) * Math.PI * 2 + i * 0.3; n.pts.push([c[0] + Math.cos(g) * rr * r[0], c[1] + y * r[1], c[2] + Math.sin(g) * rr * r[2], Math.cos(g) * rr, y, Math.sin(g) * rr]); }
-    }
-    for (let i = 0; i <= 24; i++) { const v = (i / 24) * Math.PI * 2; n.pts.push([c[0] + Math.sin(v) * r[0], c[1] + Math.cos(v) * r[1], c[2]]); }
-  }
-  function ring(n, c, r, axis = "x", per = 14) {
-    for (let j = 0; j < per; j++) {
-      const g = (j / per) * Math.PI * 2, u = Math.cos(g) * r, v = Math.sin(g) * r;
-      n.pts.push(axis === "x" ? [c[0], c[1] + u, c[2] + v] : axis === "y" ? [c[0] + u, c[1], c[2] + v] : [c[0] + u, c[1] + v, c[2]]);
-    }
-  }
 
   // ======================= T. rex ===========================================
   // Not modelled by hand: the dots come from a 3D scan of a mounted T. rex
@@ -262,97 +211,64 @@
   };
 
   // ======================= Ronin ============================================
+// Not dots: each part is a smooth blot of ink (a stroke between two points
+  // of a bone, a ball, or a disc) in one flat tone, outlined in dark ink, with
+  // a large head like a small character on a game map.
+  //   [node, tone, from, to, radius at from, radius at to]; from === to is a ball
+  // Parts in one group are outlined together, so a group reads as one shape.
+  const HAKAMA = 0.7, KIMONO = 0.24, SKIN = 0.1, DARK = 1, STRAW = 0.45;
+  let SHAPES = [];
   function buildRonin() {
-    let seed = 7;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // same hair every time
     node("root", null, [0, 0, 0]);
-    const pelvis = node("pelvis", "root", [0, 92, 0]);
-    // Two swords tucked through the sash on the left hip, hilts forward:
-    // the long one (its hilt is a separate node, hidden while drawn) and the short one.
-    bone(pelvis, [11, 7, 14], [-58, -6, 17], 1.4, 1.2, 2.6, 4);
-    bone(pelvis, [9, 4, 16.5], [-30, -3, 18.5], 1.2, 1.1, 2.6, 4);
-    bone(pelvis, [9, 4, 16.5], [24, 8, 16], 1.2, 1.2, 2.4, 4);
-    ring(pelvis, [9, 4, 16.5], 2.6, "x", 10);
-    const hilt = node("hilt", "pelvis", [11, 7, 14]);
-    bone(hilt, [1, 0.3, 0], [24, 4.5, -2], 1.4, 1.4, 2.4, 5);
-    ring(hilt, [1, 0.3, 0], 3.6, "x", 12);
-
+    node("pelvis", "root", [0, 92, 0]);
+    node("hilt", "pelvis", [11, 7, 14]);
     for (const [sd, z] of [["L", 8], ["R", -8]]) {
-      // Hakama: divided trousers, full but not stiff, widening a little to the ankle.
-      const thigh = node("thigh" + sd, "pelvis", [0, -4, z]);
-      shell(thigh, [0, 2, 0], [0, -44, 0], 9.5, 8.5, 10.5, 9.5, 5, 14, 7);
-      const shin = node("shin" + sd, "thigh" + sd, [0, -44, 0]);
-      shell(shin, [0, 0, 0], [0, -40, 0], 10.5, 9.5, 12, 11, 5, 15, 8);
-      for (let y = -6; y >= -38; y -= 8) line(shin, [9 + y * -0.02, y, 3], [10.5, y - 6, 3], 1.8);   // folds
-      const foot = node("foot" + sd, "shin" + sd, [0, -42, 0]);
-      line(foot, [-4, 0, 0], [11, 0, 0], 1.6);                                     // sandals
-      line(foot, [-4, 0, 3], [10, 0, 3], 2);
-      line(foot, [-4, 0, -3], [10, 0, -3], 2);
-      line(foot, [7, 0, 0], [5, 3, 2.5], 1.2);
+      node("thigh" + sd, "pelvis", [0, -4, z]);
+      node("shin" + sd, "thigh" + sd, [0, -44, 0]);
+      node("foot" + sd, "shin" + sd, [0, -42, 0]);
     }
-
-    const torso = node("torso", "pelvis", [0, 2, 0]);
-    shell(torso, [0, 0, 0], [0, 8, 0], 11.5, 14.5, 11.5, 14.5, 2.2, 22, 0);          // obi (sash)
-    shell(torso, [0, 8, 0], [-1, 48, 0], 11, 14, 10.5, 19, 5, 18, 9);                // kimono
-    line(torso, [10.4, 47, 8], [12, 16, -4], 1.4);                                   // collar, open at the chest
-    line(torso, [10.4, 47, -8], [11.8, 26, 2], 1.4);
-    line(torso, [10.4, 47, 8], [5, 51, 5], 1.4);
-    line(torso, [10.4, 47, -8], [5, 51, -5], 1.4);
-
-    const neck = node("neck", "torso", [-1, 49, 0]);
-    bone(neck, [0, 0, 0], [1, 7, 0], 4, 4, 2.4, 7);
-    const head = node("head", "neck", [1.5, 7, 0]);
-    ellipsoid(head, [1, 11, 0], [9.5, 11.5, 8.5], 8, 18);
-    // Untidy hair tied up at the back: a loose mass with strands sticking out.
-    ellipsoid(head, [-3, 17, 0], [9, 7, 9], 6, 16);
-    ellipsoid(head, [-9, 22, 0], [4, 3.5, 3.5], 4, 10);
-    for (let i = 0; i < 34; i++) {
-      const g = rnd() * Math.PI * 2, up = rnd();
-      const from = [-9 + Math.cos(g) * 2, 22 + up * 3, Math.sin(g) * 2.5];
-      const len = 5 + rnd() * 8, dx = -0.4 - rnd() * 0.8, dy = 0.3 + up * 0.9, dz = Math.sin(g) * 0.8;
-      const n = Math.hypot(dx, dy, dz);
-      line(head, from, [from[0] + dx / n * len, from[1] + dy / n * len, from[2] + dz / n * len], 1.5);
-    }
-    for (let i = 0; i < 22; i++) {
-      const g = rnd() * Math.PI * 2, from = [-3 + Math.cos(g) * 7, 14 + rnd() * 8, Math.sin(g) * 8];
-      line(head, from, [from[0] - 2 - rnd() * 4, from[1] - 3 - rnd() * 6, from[2] * 1.15], 1.5);
-    }
-    // Kasa (straw hat), worn on some visits only.
-    const kasa = node("kasa", "head", [0, 0, 0]);
-    for (const [r, h] of [[3, 30], [8, 28], [13, 25.5], [18, 23], [23, 20.5], [27, 18.5]]) ring(kasa, [1, h, 0], r, "y", Math.round(r * 2.4) + 4);
-    for (let j = 0; j < 16; j++) { const g = (j / 16) * Math.PI * 2; line(kasa, [1, 30, 0], [1 + Math.cos(g) * 27, 18.5, Math.sin(g) * 27], 2.2); }
-
+    node("torso", "pelvis", [0, 2, 0]);
+    node("neck", "torso", [-1, 49, 0]);
+    node("head", "neck", [1.5, 7, 0]);
+    node("kasa", "head", [0, 0, 0]);
     for (const [sd, z] of [["L", 1], ["R", -1]]) {
-      const sh = node("shoulder" + sd, "torso", [-1, 45, z * 18]);
-      shell(sh, [0, 0, 0], [0, -26, 0], 5.5, 5.5, 7, 6.5, 4.5, 12, 6);               // sleeve
-      const el = node("elbow" + sd, "shoulder" + sd, [0, -26, 0]);
-      shell(el, [0, 0, 0], [0, -20, 0], 7.5, 6.5, 8.5, 7, 4.5, 14, 6);               // wide sleeve
-      for (let y = -4; y >= -22; y -= 4.5) line(el, [-8.5, y, 0], [-12, y - 3, 0], 1.6); // the sleeve's hanging pocket
-      bone(el, [0, -17, 0], [0, -25, 0], 2.4, 2.4, 2.2, 6);                          // forearm
-      const hand = node("hand" + sd, "elbow" + sd, [0, -26, 0]);
-      ellipsoid(hand, [0.5, -1, 0], [3.2, 3.8, 2.6], 4, 9);
+      node("shoulder" + sd, "torso", [-1, 45, z * 18]);
+      node("elbow" + sd, "shoulder" + sd, [0, -26, 0]);
+      node("hand" + sd, "elbow" + sd, [0, -26, 0]);
     }
-    // The drawn sword, held in the right hand; its blade runs along the hand's
-    // +x, so "katana.pitch" is the wrist.
-    const k = node("katana", "handR", [0.5, -1, 0]);
-    bone(k, [-21, 0, 0], [3, 0, 0], 1.6, 1.5, 2.4, 5);                               // grip
-    ring(k, [4, 0, 0], 4.2, "x", 14);
-    for (let i = 0; i <= 36; i++) {
-      const t = i / 36, xx = 5 + t * 70, curve = Math.sin(t * Math.PI * 0.9) * 1.3;
-      k.pts.push([xx, curve + 0.9 * (1 - t * 0.4), 0], [xx, curve - 1.2 * (1 - t * 0.5), 0]);
+    node("katana", "handR", [0.5, -1, 0]).hidden = true;
+    const g = (name, ...parts) => SHAPES.push({ name, parts });
+    for (const sd of ["L", "R"]) {
+      g("leg" + sd,
+        ["thigh" + sd, HAKAMA, [0, 2, 0], [0, -44, 0], 11, 12],
+        ["shin" + sd, HAKAMA, [0, 0, 0], [0, -38, 0], 12, 14.5]);              // hakama, flaring to the ankle
+      g("foot" + sd, ["foot" + sd, DARK, [-2, 1, 0], [10, 1, 0], 3.6, 3.2]);
+      g("arm" + sd,
+        ["shoulder" + sd, KIMONO, [0, 0, 0], [0, -26, 0], 7.5, 8.5],
+        ["elbow" + sd, KIMONO, [0, 0, 0], [0, -19, 0], 8.5, 10]);                // the wide sleeve
+      g("hand" + sd, ["hand" + sd, SKIN, [0.5, -1, 0], [0.5, -1, 0], 4.2, 4.2]);
     }
-    k.hidden = true;
-    k.fine = nodes.hilt.fine = true;          // drawn as fine, even strokes
-    // A larger head and hat, like a small character on a game map.
-    for (const q of nodes.head.pts) { q[0] *= 1.3; q[1] *= 1.3; q[2] *= 1.3; }
-    for (const q of nodes.kasa.pts) { q[0] *= 0.9; q[1] *= 1.3; q[2] *= 0.9; }   // the hat sits on it, no wider
-    // Ink tones: dark hair, sash, hakama and hat; a paler kimono.
-    const TONE = { head: 1, kasa: 0.5, neck: 0.18, torso: 0.3, shoulderL: 0.3, shoulderR: 0.3, elbowL: 0.3, elbowR: 0.3, handL: 0.15, handR: 0.15, pelvis: 0.9, footL: 0.85, footR: 0.85 };
-    for (const n of Object.values(nodes)) n.tone = TONE[n.name] ?? 0.68;   // the rest: hakama
-    for (const n of Object.values(nodes)) {
-      if (n.fine) continue;
-      for (const q of n.pts) { q[0] += (rnd() - 0.5) * 1.8; q[1] += (rnd() - 0.5) * 1.8; q[2] += (rnd() - 0.5) * 1.8; }
-    }
+    g("body",
+      ["torso", KIMONO, [0, 8, 0], [-1, 40, 0], 12, 12],
+      ["torso", KIMONO, [-1, 39, -13], [-1, 39, 13], 9.5, 9.5],                  // across the shoulders
+      ["torso", HAKAMA, [0, 0, -6], [0, 0, 6], 12, 12]);                         // the hips
+    g("sash", ["torso", DARK, [0, 7, -5.5], [0, 7, 5.5], 12.6, 12.6]);
+    g("swords",                                                                  // two scabbards through the sash
+      ["pelvis", DARK, [11, 7, 14], [-58, -6, 17], 2, 1.7],
+      ["pelvis", DARK, [9, 4, 16.5], [-30, -3, 18.5], 1.8, 1.6],
+      ["pelvis", DARK, [9, 4, 16.5], [24, 8, 16], 1.7, 1.7]);
+    g("hilt", ["hilt", DARK, [1, 0.3, 0], [24, 4.5, -2], 1.9, 1.9], ["hilt", DARK, [1, 0.3, 0], [1, 0.3, 0], 3.6, 3.6]);
+    g("neck", ["neck", SKIN, [0, 0, 0], [1, 6, 0], 4.5, 4.5]);
+    g("head", ["head", SKIN, [3, 14, 0], [3, 14, 0], 16, 16]);
+    g("hair",                                                                    // swept back, tied in a knot on top
+      ["head", DARK, [-3, 19, 0], [-3, 19, 0], 15.5, 15.5],
+      ["head", DARK, [-8, 31, 0], [-15, 40, 0], 4.2, 3.2]);
+    g("kasa", ["kasa", STRAW, [1, 34, 0], [1, 34, 0], 27, 27, "disc"]);          // straw hat: brim, and its crown
+    g("kasaTop", ["kasa", STRAW + 0.14, [1, 38, 0], [1, 38, 0], 10, 10, "disc"], ["kasa", STRAW + 0.14, [1, 38, 0], [1, 43, 0], 5, 1.5]);
+    g("katana",
+      ["katana", DARK, [-21, 0, 0], [3, 0, 0], 1.9, 1.9],
+      ["katana", DARK, [4, 0, 0], [4, 0, 0], 3.8, 3.8],
+      ["katana", SKIN, [6, 0.4, 0], [76, 1.6, 0], 1.5, 0.7]);                     // the bright blade
   }
 
   // Poses are lists of "node.prop" values; anything unlisted is zero.
@@ -525,8 +441,6 @@
   let x = 0, gy = 0, dir = 1, scale = 0.8, viewYaw = 0.4, pitch = 0.16;
   const ground = () => gy;
   const FOCAL = 1100;
-  const fine = [];   // [start, end) point ranges of nodes drawn as fine strokes
-  const tones = [];  // [start, end, tone] point ranges, for the ink
   const yawFor = (d) => (d > 0 ? 0.42 : Math.PI - 0.42);
   const wrap = (a) => ((a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
 
@@ -542,84 +456,70 @@
       arr.push(x + vx * sc * f, groundY - vy * sc * f, vz);
       if (vz < zmin) zmin = vz; if (vz > zmax) zmax = vz;
     };
-    const cull = ch.small;
-    fine.length = tones.length = 0;
     for (const name of ORDER) {
       const n = nodes[name];
       if (n.hidden) continue;
-      if (n.fine) fine.push(out.length / 3, out.length / 3 + n.pts.length);
-      const from = out.length / 3;
-      for (const p of n.pts) {
-        if (cull && !n.fine && p.length > 3) {
-          const R = n.R, a = R[0] * p[3] + R[1] * p[4] + R[2] * p[5], b = R[3] * p[3] + R[4] * p[4] + R[5] * p[5], c = R[6] * p[3] + R[7] * p[4] + R[8] * p[5];
-          if (-b * sp + (-a * sy + c * cy) * cp > 0.2) continue;   // faces away from us
-        }
-        const q = app(n.R, p); put(out, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]);
-      }
-      if (n.tone) tones.push(from, out.length / 3, n.tone);
+      for (const p of n.pts) { const q = app(n.R, p); put(out, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
       for (const p of n.eye) { const q = app(n.R, p); put(outEye, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
     }
     return [zmin, zmax];
   }
 
-  // Ink wash: dots of uneven size, each with a faint bleed around it; near
-  // strokes are dense ink, far ones diluted. A soft wash marks the ground.
-  const jitter = (k) => ((Math.imul(k + 1, 2654435761) >>> 0) / 4294967296);
-  function drawInk(pts) {
-    const groundY = ground(), base = Math.max(1, 1.6 * scale), R = 34 * scale;
-    let fx = 0, n = 0;
-    for (let i = 0; i < pts.length; i += 3) if (Math.abs(pts[i + 1] - groundY) < 6 * scale) { fx += pts[i]; n++; }
-    fx = n ? fx / n : x;
-    const g = ctx.createRadialGradient(fx, groundY, 0, fx, groundY, R);
-    g.addColorStop(0, inkColor); g.addColorStop(1, "transparent");
+// The ronin in ink: a soft wash on the ground, then his shapes from the
+  // farthest to the nearest, each group first as a slightly larger dark
+  // shape (its outline), then filled in its tone.
+  function drawInk() {
+    const cy = Math.cos(viewYaw), sy = Math.sin(viewYaw), cp = Math.cos(pitch), sp = Math.sin(pitch), groundY = ground();
+    const view = (n, p) => {
+      const q = app(n.R, p), w0 = q[0] + n.T[0], w1 = q[1] + n.T[1], w2 = q[2] + n.T[2];
+      const vz0 = -w0 * sy + w2 * cy;
+      return [x + (w0 * cy + w2 * sy) * scale, groundY - (w1 * cp + vz0 * sp) * scale, -w1 * sp + vz0 * cp];
+    };
+    const R = 36 * scale, wash = ctx.createRadialGradient(x, groundY, 0, x, groundY, R);
+    wash.addColorStop(0, inkColor); wash.addColorStop(1, "transparent");
     ctx.save();
-    ctx.globalAlpha = 0.18;
-    ctx.translate(fx, groundY); ctx.scale(1, Math.sin(pitch) * 0.75); ctx.translate(-fx, -groundY);
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(fx, groundY, R, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.2;
+    ctx.translate(x, groundY); ctx.scale(1, sp * 0.7); ctx.translate(-x, -groundY);
+    ctx.fillStyle = wash;
+    ctx.beginPath(); ctx.arc(x, groundY, R, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    // Body parts as flat ink tones, painted back to front over a dark outline
-    // of the whole figure, like a small character on a game map; then a few
-    // darker dots for the grain of the brush, and the swords as fine lines.
-    const r = Math.max(1.3, 3 * scale), dot = (x0, y0, rr) => { ctx.moveTo(x0 + rr, y0); ctx.arc(x0, y0, rr, 0, Math.PI * 2); };
-    const parts = [];
-    for (let t = 0; t < tones.length; t += 3) {
+    const groups = [];
+    for (const g of SHAPES) {
+      const parts = [];
       let z = 0;
-      for (let k = tones[t]; k < tones[t + 1]; k++) z += pts[k * 3 + 2];
-      parts.push([z / Math.max(1, tones[t + 1] - tones[t]), tones[t], tones[t + 1], tones[t + 2]]);
-    }
-    parts.sort((p, q) => q[0] - p[0]);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = inkColor;
-    ctx.beginPath();
-    for (const [, s0, s1] of parts) for (let k = s0; k < s1; k++) dot(pts[k * 3], pts[k * 3 + 1], r + 1);
-    ctx.fill();
-    for (const [, s0, s1, tone] of parts) {
-      ctx.fillStyle = shade(tone);
-      ctx.beginPath();
-      for (let k = s0; k < s1; k++) dot(pts[k * 3], pts[k * 3 + 1], r);
-      ctx.fill();
-    }
-    ctx.fillStyle = grainColor;
-    ctx.globalAlpha = 0.35;
-    ctx.beginPath();
-    for (const [, s0, s1] of parts) for (let k = s0; k < s1; k += 3) { const j = jitter(k); if (j < 0.5) dot(pts[k * 3], pts[k * 3 + 1], 0.4 + j * 1.2); }
-    ctx.fill();
-    // Swords: a thin continuous line through their dots, in order.
-    ctx.strokeStyle = inkColor;
-    ctx.lineWidth = Math.max(1, base * 0.7);
-    ctx.lineCap = "round";
-    ctx.globalAlpha = 0.95;
-    for (let f = 0; f < fine.length; f += 2) {
-      ctx.beginPath();
-      for (let k = fine[f]; k < fine[f + 1]; k++) {
-        const px = pts[k * 3], py = pts[k * 3 + 1];
-        if (k > fine[f] && Math.hypot(px - pts[k * 3 - 3], py - pts[k * 3 - 2]) < 4 * base) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      for (const [name, tone, from, to, r0, r1, kind] of g.parts) {
+        const n = nodes[name];
+        if (n.hidden) continue;
+        const a = view(n, from), b = view(n, to);
+        parts.push([a, b, r0 * scale, r1 * scale, tone, kind]);
+        z += (a[2] + b[2]) / 2;
       }
-      ctx.stroke();
+      if (parts.length) groups.push([z / parts.length, parts]);
     }
-    ctx.globalAlpha = 1;
+    groups.sort((p, q) => q[0] - p[0]);
+    // One blot: a ball at each end and the band between them (or a disc lying flat).
+    const blot = ([a, b, r0, r1, , kind], grow) => {
+      r0 += grow; r1 += grow;
+      ctx.beginPath();
+      if (kind === "disc") { ctx.ellipse(a[0], a[1], r0, r0 * sp + grow * (1 - sp), 0, 0, Math.PI * 2); ctx.fill(); return; }
+      ctx.arc(a[0], a[1], r0, 0, Math.PI * 2);
+      ctx.fill();
+      const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+      if (d < 0.01) return;
+      const nx = -dy / d, ny = dx / d;
+      ctx.beginPath(); ctx.arc(b[0], b[1], r1, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(a[0] + nx * r0, a[1] + ny * r0); ctx.lineTo(b[0] + nx * r1, b[1] + ny * r1);
+      ctx.lineTo(b[0] - nx * r1, b[1] - ny * r1); ctx.lineTo(a[0] - nx * r0, a[1] - ny * r0);
+      ctx.fill();
+    };
+    const edge = Math.max(1, 1.9 * scale);
+    for (const [, parts] of groups) {
+      ctx.fillStyle = lineColor;
+      for (const part of parts) blot(part, edge);
+      for (const part of parts) { ctx.fillStyle = shade(part[4]); blot(part, 0); }
+    }
   }
 
   // The ronin's canvas is a small box that travels with him; the rex's covers
@@ -639,8 +539,8 @@
     const pts = [], eyes = [];
     const neck = ch.small && nodes.neck, kept = neck ? neck.yaw : 0;
     if (neck) neck.yaw = kept + attend;
+    if (ch.ink) { solve(); frameCanvas(); drawInk(); if (neck) neck.yaw = kept; return; }
     const [zmin, zmax] = project(pts, eyes);
-    if (neck) neck.yaw = kept;
     if (ch.cloud) {
       // The scanned legs are posed bone by bone, with nothing keeping the feet
       // down: lift the whole figure so its lowest dot stands on the floor.
@@ -653,7 +553,6 @@
       }
     }
     frameCanvas();
-    if (ch.ink) { drawInk(pts); return; }
     const s = Math.min(2.4, Math.max(1, 1.5 * scale));
     // Four depth bands: nearer dots are darker, like the globe's shading.
     const bands = [[], [], [], []], span = zmax - zmin || 1;
@@ -792,9 +691,9 @@
     const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, night = lum(paper) < lum(ink);
     shades = {};
     shade = (t) => shades[t] || (shades[t] = `rgb(${ink.map((v, i) => Math.round(paper[i] + (v - paper[i]) * (night ? 0.95 - t * 0.72 : t))).join()})`);
-    grainColor = night ? `rgb(${paper.join()})` : inkColor;
+    lineColor = inkColor;
   }
-  let shades = {}, shade = () => inkColor, grainColor = inkColor;
+  let shades = {}, shade = () => inkColor, lineColor = inkColor;
 
   function start() {
     if (running || !ok.matches || still.matches) return;

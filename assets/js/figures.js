@@ -1,25 +1,14 @@
-/* Small figures drawn as clouds of dots, like the visitor globe.
+/* The 404 page's T. rex, drawn as a cloud of dots like the visitor globe.
  *
- * Home page: a little ronin, drawn like ink wash and seen from above like a
- * character on a handheld game's overworld map, lives in the blank margin
- * beside the text. He wanders about, practises sword forms, and kneels to
- * rest; when he is still and the pointer comes near, he turns his head to it.
- * Now and then he walks off the bottom of the window and comes back up in the
- * other margin.
- *
- * 404 page: a T. rex skeleton, scanned from a museum mount, walks in behind
- * the message, lowers its head to peer at the page, then looks at the visitor.
+ * A T. rex skeleton, scanned from a museum mount, walks in behind the
+ * message, lowers its head to peer at the page, then looks at the visitor.
  *
  * Desktop only (fine pointer, wide window); off with reduced motion, paused
  * while the tab is hidden.
  */
 (() => {
-  const main = document.getElementById("content");
-  const PAGE = main && main.classList.contains("page-home") ? "home" : main && main.classList.contains("page-404") ? "404" : null;
-  if (!PAGE) return;
   const ok = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1100px)");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const RONIN_SCALE = +(location.search.match(/[?&]size=([\d.]+)/) || [])[1] || 0.6;    // ?size= to look closer
 
   // ---- 3D math (y up, x forward, z to the figure's left) -------------------
   const mul = (a, b) => [
@@ -34,10 +23,9 @@
   const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 
   // ---- Models: bones are nodes; each node owns dots in its own frame -------
-  // `nodes` and `ORDER` point at the active character's model.
-  let nodes = {}, ORDER = [];
+  const nodes = {}, ORDER = [];
   function node(name, parent, at) {
-    nodes[name] = { name, parent, at, pts: [], eye: [], yaw: 0, pitch: 0, roll: 0, lift: [0, 0, 0], hidden: false };
+    nodes[name] = { name, parent, at, pts: [], eye: [], yaw: 0, pitch: 0, roll: 0, lift: [0, 0, 0] };
     ORDER.push(name);
     return nodes[name];
   }
@@ -60,7 +48,6 @@
   //   sorted along a space-filling curve, so the steps are small and gzip well).
   // The left leg holds no dots of its own: it is the right one mirrored.
   //
-  // Fetched only on the 404 page, after the page itself has loaded.
   const REX_URL = new URL("../data/rex-points.bin", document.currentScript.src);
   const REX_NODES = ["root", "pelvis", "torso", "neck", "head", "jaw", "tail1", "tail2", "tail3",
     "thighL", "shinL", "footL", "toesL", "thighR", "shinR", "footR", "toesR"];
@@ -194,233 +181,8 @@
     nodes.tail3.yaw = Math.sin(s * 0.8 - 1.4) * 0.12;
   }
 
-  const rex = {
-    name: "rex",
-    build: buildRex,
-    pitch: 0.16,                                    // seen nearly from the side
-    fit: (width) => innerWidth * 0.75 / width,      // three quarters of the window wide
-    behind: true,                                   // so big it walks behind the page content
-    cloud: true,                                    // scanned dots, in no particular order
-    stride: STEP / DUTY,                            // the body moves as far as a planted foot is carried back
-    walk: rexWalk,
-    *script(c) {
-      // Stop in the middle of the window, a little ahead of centre, then look about.
-      yield* c.walkTo(innerWidth / 2 - (c.lo + c.hi) / 2 + c.dir * innerWidth * 0.04, gy, 62 * scale);
-      for (let s = 0; ; s += yield) rexLook(s);
-    },
-  };
-
-  // ======================= Ronin ============================================
-// Not dots: each part is a smooth blot of ink (a stroke between two points
-  // of a bone, a ball, or a disc) in one flat tone, outlined in dark ink, with
-  // a large head like a small character on a game map.
-  //   [node, tone, from, to, radius at from, radius at to]; from === to is a ball
-  // Parts in one group are outlined together, so a group reads as one shape.
-  const HAKAMA = 0.7, KIMONO = 0.24, SKIN = 0.1, DARK = 1, STRAW = 0.45;
-  let SHAPES = [];
-  function buildRonin() {
-    node("root", null, [0, 0, 0]);
-    node("pelvis", "root", [0, 92, 0]);
-    node("hilt", "pelvis", [11, 7, 14]);
-    for (const [sd, z] of [["L", 8], ["R", -8]]) {
-      node("thigh" + sd, "pelvis", [0, -4, z]);
-      node("shin" + sd, "thigh" + sd, [0, -44, 0]);
-      node("foot" + sd, "shin" + sd, [0, -42, 0]);
-    }
-    node("torso", "pelvis", [0, 2, 0]);
-    node("neck", "torso", [-1, 49, 0]);
-    node("head", "neck", [1.5, 7, 0]);
-    node("kasa", "head", [0, 0, 0]);
-    for (const [sd, z] of [["L", 1], ["R", -1]]) {
-      node("shoulder" + sd, "torso", [-1, 45, z * 18]);
-      node("elbow" + sd, "shoulder" + sd, [0, -26, 0]);
-      node("hand" + sd, "elbow" + sd, [0, -26, 0]);
-    }
-    node("katana", "handR", [0.5, -1, 0]).hidden = true;
-    const g = (name, ...parts) => SHAPES.push({ name, parts });
-    for (const sd of ["L", "R"]) {
-      g("leg" + sd,
-        ["thigh" + sd, HAKAMA, [0, 2, 0], [0, -44, 0], 11, 12],
-        ["shin" + sd, HAKAMA, [0, 0, 0], [0, -38, 0], 12, 14.5]);              // hakama, flaring to the ankle
-      g("foot" + sd, ["foot" + sd, DARK, [-2, 1, 0], [10, 1, 0], 3.6, 3.2]);
-      g("arm" + sd,
-        ["shoulder" + sd, KIMONO, [0, 0, 0], [0, -26, 0], 7.5, 8.5],
-        ["elbow" + sd, KIMONO, [0, 0, 0], [0, -19, 0], 8.5, 10]);                // the wide sleeve
-      g("hand" + sd, ["hand" + sd, SKIN, [0.5, -1, 0], [0.5, -1, 0], 4.2, 4.2]);
-    }
-    g("body",
-      ["torso", KIMONO, [0, 8, 0], [-1, 40, 0], 12, 12],
-      ["torso", KIMONO, [-1, 39, -13], [-1, 39, 13], 9.5, 9.5],                  // across the shoulders
-      ["torso", HAKAMA, [0, 0, -6], [0, 0, 6], 12, 12]);                         // the hips
-    g("sash", ["torso", DARK, [0, 7, -5.5], [0, 7, 5.5], 12.6, 12.6]);
-    g("swords",                                                                  // two scabbards through the sash
-      ["pelvis", DARK, [11, 7, 14], [-58, -6, 17], 2, 1.7],
-      ["pelvis", DARK, [9, 4, 16.5], [-30, -3, 18.5], 1.8, 1.6],
-      ["pelvis", DARK, [9, 4, 16.5], [24, 8, 16], 1.7, 1.7]);
-    g("hilt", ["hilt", DARK, [1, 0.3, 0], [24, 4.5, -2], 1.9, 1.9], ["hilt", DARK, [1, 0.3, 0], [1, 0.3, 0], 3.6, 3.6]);
-    g("neck", ["neck", SKIN, [0, 0, 0], [1, 6, 0], 4.5, 4.5]);
-    g("head", ["head", SKIN, [3, 14, 0], [3, 14, 0], 16, 16]);
-    g("hair",                                                                    // swept back, tied in a knot on top
-      ["head", DARK, [-3, 19, 0], [-3, 19, 0], 15.5, 15.5],
-      ["head", DARK, [-8, 31, 0], [-15, 40, 0], 4.2, 3.2]);
-    g("kasa", ["kasa", STRAW, [1, 34, 0], [1, 34, 0], 27, 27, "disc"]);          // straw hat: brim, and its crown
-    g("kasaTop", ["kasa", STRAW + 0.14, [1, 38, 0], [1, 38, 0], 10, 10, "disc"], ["kasa", STRAW + 0.14, [1, 38, 0], [1, 43, 0], 5, 1.5]);
-    g("katana",
-      ["katana", DARK, [-21, 0, 0], [3, 0, 0], 1.9, 1.9],
-      ["katana", DARK, [4, 0, 0], [4, 0, 0], 3.8, 3.8],
-      ["katana", SKIN, [6, 0.4, 0], [76, 1.6, 0], 1.5, 0.7]);                     // the bright blade
-  }
-
-  // Poses are lists of "node.prop" values; anything unlisted is zero.
-  // Conventions: shoulder pitch raises the arm forward; roll < 0 brings the
-  // right arm across the body (and > 0 the left); blade angle from horizontal
-  // ≈ shoulder + elbow + katana pitch.
-  const STANCE = { "thighL.pitch": 0.22, "shinL.pitch": -0.14, "footL.pitch": -0.08, "thighR.pitch": -0.2, "shinR.pitch": -0.12, "footR.pitch": 0.32, "pelvis.dy": -3 };
-  const HAND_ON_SAYA = { "shoulderL.pitch": 0.22, "shoulderL.roll": 0.08, "elbowL.pitch": 0.75 };
-  const P = {
-    stand: { "shoulderL.pitch": 0.05, "shoulderL.roll": -0.06, "elbowL.pitch": 0.12, "shoulderR.pitch": 0.05, "shoulderR.roll": 0.06, "elbowR.pitch": 0.12, "torso.pitch": -0.06, "neck.pitch": -0.04, "head.pitch": 0.08 },
-    bow: { ...HAND_ON_SAYA, "shoulderR.pitch": 0.3, "elbowR.pitch": 0.1, "torso.pitch": -0.42, "neck.pitch": -0.15, "pelvis.dx": -3 },
-    reach: { ...HAND_ON_SAYA, "shoulderR.pitch": 0.8, "shoulderR.roll": -0.5, "elbowR.pitch": 1.25, "torso.yaw": 0.18, "katana.pitch": 1.2, "katana.yaw": 0.4 },
-    draw: { ...STANCE, "shoulderL.pitch": 0.1, "shoulderL.roll": 0.3, "elbowL.pitch": 0.5, "shoulderR.pitch": 1.45, "shoulderR.roll": 0.45, "elbowR.pitch": 0.05, "katana.pitch": -1.5, "torso.yaw": -0.3, "pelvis.dx": 10, "thighL.pitch": 0.38, "pelvis.dy": -6 },
-    chudan: { ...STANCE, "shoulderR.pitch": 0.8, "shoulderR.roll": -0.14, "elbowR.pitch": 0.5, "shoulderL.pitch": 0.68, "shoulderL.roll": 0.3, "elbowL.pitch": 0.62, "katana.pitch": -0.75 },
-    jodan: { ...STANCE, "shoulderR.pitch": 2.75, "shoulderR.roll": -0.12, "elbowR.pitch": 0.45, "shoulderL.pitch": 2.6, "shoulderL.roll": 0.22, "elbowL.pitch": 0.55, "katana.pitch": -0.75, "torso.pitch": 0.06, "neck.pitch": 0.05 },
-    cut: { ...STANCE, "shoulderR.pitch": 1.15, "shoulderR.roll": -0.1, "elbowR.pitch": 0.12, "shoulderL.pitch": 1.05, "shoulderL.roll": 0.22, "elbowL.pitch": 0.25, "katana.pitch": -1.45, "torso.pitch": -0.14, "pelvis.dx": 16, "pelvis.dy": -7, "thighL.pitch": 0.42, "shinL.pitch": -0.22, "thighR.pitch": -0.34 },
-    kesa: { ...STANCE, "shoulderR.pitch": 1.0, "shoulderR.roll": 0.25, "elbowR.pitch": 0.15, "shoulderL.pitch": 0.95, "shoulderL.roll": 0.45, "elbowL.pitch": 0.3, "katana.pitch": -1.35, "katana.roll": 0.6, "torso.pitch": -0.1, "torso.yaw": -0.28, "pelvis.dx": 14, "pelvis.dy": -7, "thighL.pitch": 0.4, "shinL.pitch": -0.2, "thighR.pitch": -0.32 },
-    chiburi: { ...STANCE, ...HAND_ON_SAYA, "shoulderR.pitch": 0.75, "shoulderR.roll": 0.75, "elbowR.pitch": 0.35, "katana.pitch": -1.2, "torso.yaw": -0.12 },
-    sheathe: { ...HAND_ON_SAYA, "shoulderR.pitch": 0.85, "shoulderR.roll": -0.52, "elbowR.pitch": 1.3, "katana.pitch": 1.15, "katana.yaw": 0.4, "torso.yaw": 0.15 },
-    // Resting: down on one knee on the way, then kneeling (seiza), sitting on
-    // the heels with the hands on the thighs; breathing between seiza and seizaIn.
-    kneel: { "pelvis.dy": -38, "thighL.pitch": 1.4, "shinL.pitch": -1.4, "thighR.pitch": -0.05, "shinR.pitch": -1.55, "footR.pitch": -1.5, "torso.pitch": -0.12, "shoulderL.pitch": 0.35, "elbowL.pitch": 0.5, "shoulderR.pitch": 0.25, "elbowR.pitch": 0.4, "head.pitch": -0.1 },
-    seiza: { "pelvis.dy": -64, "thighL.pitch": 1.3, "shinL.pitch": -2.87, "footL.pitch": -1.6, "thighR.pitch": 1.3, "shinR.pitch": -2.87, "footR.pitch": -1.6, "torso.pitch": -0.03, "shoulderL.pitch": 0.5, "shoulderL.roll": -0.08, "elbowL.pitch": 0.8, "shoulderR.pitch": 0.5, "shoulderR.roll": 0.08, "elbowR.pitch": 0.8, "neck.pitch": -0.08, "head.pitch": -0.22 },
-  };
-  P.seizaIn = { ...P.seiza, "torso.pitch": 0.0, "shoulderL.pitch": 0.47, "shoulderR.pitch": 0.47, "pelvis.dy": -63.3, "head.pitch": -0.2 };
-
-  function applyPose(p) {
-    rest();
-    for (const key in p) {
-      const [n, prop] = key.split(".");
-      const nd = nodes[n];
-      if (!nd) continue;
-      if (prop === "dx") nd.lift[0] = p[key]; else if (prop === "dy") nd.lift[1] = p[key]; else nd[prop] = p[key];
-    }
-  }
-  const mix = (a, b, u) => {
-    const o = {};
-    for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) o[k] = (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * u;
-    return o;
-  };
-
-  function roninWalk(phase, amt) {
-    const p = { ...P.stand };
-    for (const [sd, off] of [["L", 0], ["R", Math.PI]]) {
-      const q = phase + off, swing = Math.sin(q) * 0.36 * amt, lift = Math.max(0, Math.cos(q)) * 0.6 * amt;
-      p["thigh" + sd + ".pitch"] = swing + lift * 0.25;
-      p["shin" + sd + ".pitch"] = -lift;
-      p["foot" + sd + ".pitch"] = lift * 0.4 - swing * 0.5;
-    }
-    p["shoulderR.pitch"] = 0.05 - Math.sin(phase) * 0.28 * amt;
-    p["shoulderL.pitch"] = 0.05 + Math.sin(phase) * 0.22 * amt;
-    p["elbowR.pitch"] = 0.15 + Math.max(0, -Math.sin(phase)) * 0.2 * amt;
-    p["pelvis.dy"] = -(1 - Math.cos(phase * 2)) * 1.1 * amt;
-    p["torso.yaw"] = Math.sin(phase) * 0.06 * amt;
-    p["head.pitch"] = -0.04;
-    applyPose(p);
-  }
-
-  const ronin = {
-    name: "ronin",
-    build: buildRonin,
-    pitch: 1.0,                                     // looking down on him, like an overworld map
-    small: true,                                    // a small canvas that travels with him
-    stride: 62,
-    ink: true,                                      // drawn like ink wash, not grey dots
-    walk: roninWalk,
-    *script(c) {
-      yield* sitDown(c, 4 + Math.random() * 6);     // found resting
-      for (;;) {
-        const r = Math.random();
-        if (r < 0.36) yield* wander(c);
-        else if (r < 0.66) { yield* c.turnTo(Math.random() * Math.PI * 2); yield* (Math.random() < 0.55 ? form(c) : suburi(c)); }
-        else if (r < 0.88) { yield* c.walkTo(...c.spot(), 34); yield* sitDown(c, 10 + Math.random() * 14); }
-        else yield* c.cross();
-        yield* lookAbout(c);
-      }
-    },
-  };
-
-  function* wander(c) {
-    for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) {
-      yield* c.walkTo(...c.spot(), 30 + Math.random() * 14);
-      yield* c.hold(P.stand, 0.4 + Math.random() * 1.4);
-    }
-  }
-  function* lookAbout(c) {
-    const a = Math.random() < 0.5 ? 1 : -1;
-    c.calm = true;
-    yield* c.play([
-      [P.stand, 0.4, 0.5 + Math.random()],
-      [{ ...P.stand, "neck.yaw": 0.75 * a, "head.pitch": 0.02 }, 0.6, 0.7 + Math.random()],
-      [{ ...P.stand, "neck.yaw": -0.6 * a }, 0.9, 0.5 + Math.random()],
-      [P.stand, 0.6, 0.4 + Math.random()],
-    ]);
-    c.calm = false;
-  }
-  // Kneel, mostly facing the visitor, breathe, glance about now and then, get up.
-  function* sitDown(c, secs) {
-    yield* c.turnTo(Math.PI / 2 + (Math.random() - 0.5) * 1.6);
-    yield* c.play([[P.kneel, 0.8, 0.15], [P.seiza, 0.9, 0.2]]);
-    c.calm = true;
-    let glance = 2 + Math.random() * 4, turn = 0, want = 0;
-    for (let t = 0; t < secs;) {
-      const dt = yield;
-      t += dt;
-      if ((glance -= dt) < 0) { want = want ? 0 : (Math.random() - 0.5) * 1.4; glance = 2 + Math.random() * 5; }
-      turn += (want - turn) * Math.min(1, dt * 2);
-      applyPose({ ...mix(P.seiza, P.seizaIn, (Math.sin(t * 1.3) + 1) / 2), "neck.yaw": turn });
-    }
-    c.calm = false;
-    curPose = { ...P.seiza, "neck.yaw": turn };
-    yield* c.play([[P.kneel, 0.7, 0.15], [P.stand, 0.8, 0.3]]);
-  }
-  const drawSword = () => { nodes.hilt.hidden = true; nodes.katana.hidden = false; };
-  const sheatheSword = () => { nodes.hilt.hidden = false; nodes.katana.hidden = true; };
-  // Practice swings: raise overhead, cut straight down, again and again.
-  function* suburi(c) {
-    const swings = [];
-    for (let i = 0, n = 4 + Math.floor(Math.random() * 4); i < n; i++) swings.push([P.jodan, 0.42, 0.1], [P.cut, 0.14, 0.28]);
-    yield* c.play([
-      [P.stand, 0.3, 0.2], [P.reach, 0.5, 0.12, drawSword], [P.draw, 0.2, 0.4], [P.chudan, 0.6, 0.6],
-      ...swings,
-      [P.chudan, 0.6, 0.6], [P.chiburi, 0.28, 0.5], [P.sheathe, 0.8, 0.1, sheatheSword], [P.stand, 0.7, 0.3],
-    ]);
-  }
-
-  // The sword form, as key poses: [pose, seconds to reach it, seconds to hold].
-  function* form(c) {
-    const cuts = [];
-    for (let i = 0, n = 2 + (Math.random() < 0.5 ? 1 : 0); i < n; i++) {
-      cuts.push([P.jodan, 0.55, 0.25], [Math.random() < 0.35 ? P.kesa : P.cut, 0.16, 0.45], [P.chudan, 0.6, 0.55]);
-    }
-    yield* c.play([
-      [P.stand, 0.4, 0.3], [P.bow, 0.9, 0.5], [P.stand, 0.8, 0.5],
-      [P.reach, 0.55, 0.15, drawSword],
-      [P.draw, 0.2, 0.55], [P.chudan, 0.7, 0.8],
-      ...cuts,
-      [P.chiburi, 0.28, 0.6],
-      [P.sheathe, 0.8, 0.1, sheatheSword],
-      [P.stand, 0.7, 0.4], [P.bow, 0.9, 0.5], [P.stand, 0.8, 0.2],
-    ]);
-  }
 
   // ======================= Engine ===========================================
-  const models = {};
-  function load(ch) {
-    if (!models[ch.name]) { nodes = {}; ORDER = []; ch.build(); models[ch.name] = { nodes, ORDER }; }
-    ({ nodes, ORDER } = models[ch.name]);
-    if (nodes.katana) { nodes.katana.hidden = true; nodes.hilt.hidden = false; }
-    if (nodes.kasa) nodes.kasa.hidden = Math.random() < 0.7;   // the straw hat, on some visits
-  }
-
   function solve() {
     for (const name of ORDER) {
       const n = nodes[name];
@@ -434,156 +196,71 @@
     }
   }
 
-  let canvas, ctx, dpr = 1, dotColor = "#888", eyeColor = "#06c", inkColor = "#1d1d1f";
-  // (x, gy): where the figure's feet are, in viewport pixels. The floor is
-  // seen at `pitch` from the horizontal: a step toward the visitor moves the
-  // feet down the screen by sin(pitch) of a step across.
-  let x = 0, gy = 0, dir = 1, scale = 0.8, viewYaw = 0.4, pitch = 0.16;
-  const ground = () => gy;
+  let canvas, ctx, dpr = 1, dotColor = "#888", eyeColor = "#06c";
+  // (x, gy): where its feet are, in viewport pixels.
+  let x = 0, gy = 0, dir = 1, scale = 0.8, viewYaw = 0.4;
+  const PITCH = 0.16;              // seen nearly from the side
   const FOCAL = 1100;
+  const STRIDE = STEP / DUTY;      // the body moves as far as a planted foot is carried back
   const yawFor = (d) => (d > 0 ? 0.42 : Math.PI - 0.42);
-  const wrap = (a) => ((a % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
 
   function project(out, outEye) {
     solve();
-    const cy = Math.cos(viewYaw), sy = Math.sin(viewYaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const groundY = ground(), sc = scale;
+    const cy = Math.cos(viewYaw), sy = Math.sin(viewYaw), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
     let zmin = Infinity, zmax = -Infinity;
     const put = (arr, w) => {
       const vx = w[0] * cy + w[2] * sy, vz0 = -w[0] * sy + w[2] * cy;
       const vy = w[1] * cp + vz0 * sp, vz = -w[1] * sp + vz0 * cp;
       const f = FOCAL / (FOCAL + vz);
-      arr.push(x + vx * sc * f, groundY - vy * sc * f, vz);
+      arr.push(x + vx * scale * f, gy - vy * scale * f, vz);
       if (vz < zmin) zmin = vz; if (vz > zmax) zmax = vz;
     };
     for (const name of ORDER) {
       const n = nodes[name];
-      if (n.hidden) continue;
       for (const p of n.pts) { const q = app(n.R, p); put(out, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
       for (const p of n.eye) { const q = app(n.R, p); put(outEye, [q[0] + n.T[0], q[1] + n.T[1], q[2] + n.T[2]]); }
     }
     return [zmin, zmax];
   }
 
-// The ronin in ink: a soft wash on the ground, then his shapes from the
-  // farthest to the nearest, each group first as a slightly larger dark
-  // shape (its outline), then filled in its tone.
-  function drawInk() {
-    const cy = Math.cos(viewYaw), sy = Math.sin(viewYaw), cp = Math.cos(pitch), sp = Math.sin(pitch), groundY = ground();
-    const view = (n, p) => {
-      const q = app(n.R, p), w0 = q[0] + n.T[0], w1 = q[1] + n.T[1], w2 = q[2] + n.T[2];
-      const vz0 = -w0 * sy + w2 * cy;
-      return [x + (w0 * cy + w2 * sy) * scale, groundY - (w1 * cp + vz0 * sp) * scale, -w1 * sp + vz0 * cp];
-    };
-    const R = 36 * scale, wash = ctx.createRadialGradient(x, groundY, 0, x, groundY, R);
-    wash.addColorStop(0, inkColor); wash.addColorStop(1, "transparent");
-    ctx.save();
-    ctx.globalAlpha = 0.2;
-    ctx.translate(x, groundY); ctx.scale(1, sp * 0.7); ctx.translate(-x, -groundY);
-    ctx.fillStyle = wash;
-    ctx.beginPath(); ctx.arc(x, groundY, R, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    const groups = [];
-    for (const g of SHAPES) {
-      const parts = [];
-      let z = 0;
-      for (const [name, tone, from, to, r0, r1, kind] of g.parts) {
-        const n = nodes[name];
-        if (n.hidden) continue;
-        const a = view(n, from), b = view(n, to);
-        parts.push([a, b, r0 * scale, r1 * scale, tone, kind]);
-        z += (a[2] + b[2]) / 2;
-      }
-      if (parts.length) groups.push([z / parts.length, parts]);
-    }
-    groups.sort((p, q) => q[0] - p[0]);
-    // One blot: a ball at each end and the band between them (or a disc lying flat).
-    const blot = ([a, b, r0, r1, , kind], grow) => {
-      r0 += grow; r1 += grow;
-      ctx.beginPath();
-      if (kind === "disc") { ctx.ellipse(a[0], a[1], r0, r0 * sp + grow * (1 - sp), 0, 0, Math.PI * 2); ctx.fill(); return; }
-      ctx.arc(a[0], a[1], r0, 0, Math.PI * 2);
-      ctx.fill();
-      const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
-      if (d < 0.01) return;
-      const nx = -dy / d, ny = dx / d;
-      ctx.beginPath(); ctx.arc(b[0], b[1], r1, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(a[0] + nx * r0, a[1] + ny * r0); ctx.lineTo(b[0] + nx * r1, b[1] + ny * r1);
-      ctx.lineTo(b[0] - nx * r1, b[1] - ny * r1); ctx.lineTo(a[0] - nx * r0, a[1] - ny * r0);
-      ctx.fill();
-    };
-    const edge = Math.max(1, 1.9 * scale);
-    for (const [, parts] of groups) {
-      ctx.fillStyle = lineColor;
-      for (const part of parts) blot(part, edge);
-      for (const part of parts) { ctx.fillStyle = shade(part[4]); blot(part, 0); }
-    }
-  }
-
-  // The ronin's canvas is a small box that travels with him; the rex's covers
-  // the window.
-  const BOX = { w: 170, h: 160, ax: 85, ay: 108 };   // at scale 0.3: size, and where the feet are
-  let boxX = NaN, boxY = NaN;
-  function frameCanvas() {
-    if (!ch.small) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight); return; }
-    const k = scale / 0.3, ox = Math.round(x - BOX.ax * k), oy = Math.round(gy - BOX.ay * k);
-    if (ox !== boxX || oy !== boxY) { canvas.style.transform = `translate(${ox}px, ${oy}px)`; boxX = ox; boxY = oy; }
-    ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr);
-    ctx.clearRect(ox, oy, BOX.w * k, BOX.h * k);
-  }
-
-  let attend = 0;   // extra turn of the ronin's head, toward the pointer
   function draw() {
     const pts = [], eyes = [];
-    const neck = ch.small && nodes.neck, kept = neck ? neck.yaw : 0;
-    if (neck) neck.yaw = kept + attend;
-    if (ch.ink) { solve(); frameCanvas(); drawInk(); if (neck) neck.yaw = kept; return; }
     const [zmin, zmax] = project(pts, eyes);
-    if (ch.cloud) {
-      // The scanned legs are posed bone by bone, with nothing keeping the feet
-      // down: lift the whole figure so its lowest dot stands on the floor.
-      let low = -Infinity;
-      for (let i = 1; i < pts.length; i += 3) if (pts[i] > low) low = pts[i];
-      const over = low - ground();
-      if (over > 0) {
-        for (let i = 1; i < pts.length; i += 3) pts[i] -= over;
-        for (let i = 1; i < eyes.length; i += 3) eyes[i] -= over;
-      }
+    // The scanned legs are posed bone by bone, with nothing keeping the feet
+    // down: lift the whole figure so its lowest dot stands on the floor.
+    let low = -Infinity;
+    for (let i = 1; i < pts.length; i += 3) if (pts[i] > low) low = pts[i];
+    const over = low - gy;
+    if (over > 0) {
+      for (let i = 1; i < pts.length; i += 3) pts[i] -= over;
+      for (let i = 1; i < eyes.length; i += 3) eyes[i] -= over;
     }
-    frameCanvas();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
     const s = Math.min(2.4, Math.max(1, 1.5 * scale));
     // Four depth bands: nearer dots are darker, like the globe's shading.
+    // All of it is light, as it stands behind the text.
     const bands = [[], [], [], []], span = zmax - zmin || 1;
     for (let i = 0; i < pts.length; i += 3) bands[Math.min(3, ((pts[i + 2] - zmin) / span * 4) | 0)].push(pts[i], pts[i + 1]);
     ctx.fillStyle = dotColor;
-    const fade = ch.behind ? 0.7 : 1;      // lighter when it is behind the text
     [0.95, 0.72, 0.5, 0.32].forEach((a, b) => {
-      ctx.globalAlpha = a * fade;
+      ctx.globalAlpha = a * 0.7;
       ctx.beginPath();
       const arr = bands[b];
       for (let i = 0; i < arr.length; i += 2) ctx.rect(arr[i] - s / 2, arr[i + 1] - s / 2, s, s);
       ctx.fill();
     });
-    if (eyes.length) {
-      ctx.fillStyle = eyeColor;
-      ctx.globalAlpha = 1;
-      ctx.beginPath();
-      // Only the eye on the side facing us (the two eyes are stored one after the other).
-      const half = eyes.length / 2;
-      let za = 0, zb = 0;
-      for (let i = 0; i < half; i += 3) { za += eyes[i + 2]; zb += eyes[half + i + 2]; }
-      for (let i = za < zb ? 0 : half, end = i + half; i < end; i += 3) ctx.rect(eyes[i] - s / 2, eyes[i + 1] - s / 2, s, s);
-      ctx.fill();
-    }
+    ctx.fillStyle = eyeColor;
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    // Only the eye on the side facing us (the two eyes are stored one after the other).
+    const half = eyes.length / 2;
+    let za = 0, zb = 0;
+    for (let i = 0; i < half; i += 3) { za += eyes[i + 2]; zb += eyes[half + i + 2]; }
+    for (let i = za < zb ? 0 : half, end = i + half; i < end; i += 3) ctx.rect(eyes[i] - s / 2, eyes[i + 1] - s / 2, s, s);
+    ctx.fill();
   }
 
-  function textColumn() {
-    const m = document.getElementById("content");
-    const r = m ? m.getBoundingClientRect() : { left: innerWidth / 2 - 380, right: innerWidth / 2 + 380 };
-    return { left: Math.max(0, r.left), right: Math.min(innerWidth, r.right) };
-  }
   function bounds() {
     const pts = [];
     project(pts, []);
@@ -592,148 +269,59 @@
     return [lo, hi];
   }
 
-  // The ronin's ground: the blank margin on one side of the text, below the header.
-  let side = Math.random() < 0.5 ? -1 : 1;
-  function region(sd = side) {
-    const col = textColumn(), pad = 28 * scale / 0.3;   // room for the sword
-    const r = sd < 0 ? { x0: pad, x1: col.left - pad } : { x0: col.right + pad, x1: innerWidth - pad };
-    r.y0 = 52 + 80 * scale / 0.3;
-    r.y1 = innerHeight - 26;
-    return r;
+  // What it does (a generator; each `yield` waits one frame and gets dt): walk
+  // in, stop in the middle of the window, a little ahead of centre, then look
+  // about for good.
+  function* script(lo, hi) {
+    const sx = x, tx = innerWidth / 2 - (lo + hi) / 2 + dir * innerWidth * 0.04, L = Math.abs(tx - sx);
+    let phase = 0;
+    for (let gone = 0; gone < L - 0.5;) {
+      const remaining = L - gone;
+      const speed = 62 * scale * Math.min(1, Math.max(0.3, remaining / 70));
+      const dt = yield;
+      gone = Math.min(L, gone + speed * dt);
+      x = sx + (tx - sx) * gone / L;
+      phase += dt * speed / (scale * STRIDE / Math.PI);   // stride matches ground speed
+      rexWalk(phase, Math.min(1, remaining / 20), phase);
+    }
+    for (let s = 0; ; s += yield) rexLook(s);
   }
-  const roomy = (r) => r.x1 - r.x0 > 30 && r.y1 - r.y0 > 120;
-
-  // ---- Script helpers (generators; each `yield` waits one frame and gets dt) --
-  let ch, phase = 0, curPose = {};
-  const ctl = {
-    dir: 1, lo: 0, hi: 0, calm: false,
-    spot() { const r = region(); return [r.x0 + Math.random() * (r.x1 - r.x0), r.y0 + Math.random() * (r.y1 - r.y0)]; },
-    // Walk in a straight line to (tx, ty) on the floor. The ronin first turns
-    // to face where he is going; the rex only ever walks across.
-    *walkTo(tx, ty, speed0) {
-      const mx = tx - x, mz = (ty - gy) / Math.sin(pitch), L = Math.hypot(mx, mz);
-      if (L < 0.5) return;
-      if (ch.small) yield* ctl.turnTo(Math.atan2(mz, mx));
-      const sx = x, sy = gy, slow = ch.small ? 14 : 70, settle = ch.small ? 6 : 20;
-      for (let gone = 0; gone < L - 0.5;) {
-        const remaining = L - gone;
-        const speed = speed0 * Math.min(1, Math.max(0.3, remaining / slow));
-        const dt = yield;
-        gone = Math.min(L, gone + speed * dt);
-        x = sx + (tx - sx) * gone / L;
-        gy = sy + (ty - sy) * gone / L;
-        phase += dt * speed / (scale * ch.stride / Math.PI);   // stride matches ground speed
-        ch.walk(phase, Math.min(1, remaining / settle), phase);
-      }
-      ch.walk(phase, 0, phase);
-      curPose = ch.small ? { ...P.stand } : {};
-    },
-    // Turn on the spot to heading h (0 = toward the right edge, PI/2 = toward
-    // the visitor, -PI/2 = away), the short way round.
-    *turnTo(h) {
-      const diff = wrap(h - viewYaw);
-      if (Math.abs(diff) < 0.02) return;
-      const from = viewYaw, secs = 0.35 + Math.abs(diff) / Math.PI * 0.7;
-      dir = ctl.dir = Math.cos(h) >= 0 ? 1 : -1;
-      for (let t = 0; t < secs;) {
-        t += yield;
-        viewYaw = from + diff * ease(t / secs);
-        ch.walk(phase += 0.12, 0.35, phase);
-      }
-      viewYaw = from + diff;
-      ch.walk(phase, 0, phase);
-      curPose = { ...P.stand };
-    },
-    *hold(p, secs) {
-      applyPose(p);
-      curPose = p;
-      ctl.calm = true;
-      for (let t = 0; t < secs;) t += yield;
-      ctl.calm = false;
-    },
-    *play(keys) {
-      for (const [p, reach, hold, after] of keys) {
-        const from = curPose;
-        for (let t = 0; t < reach;) {
-          t += yield;
-          applyPose(mix(from, p, ease(Math.min(1, t / reach))));
-        }
-        curPose = p;
-        if (after) after();
-        applyPose(p);
-        for (let t = 0; t < hold;) t += yield;
-      }
-    },
-    // Off the bottom of the window, and back up into the other margin.
-    *cross() {
-      yield* ctl.walkTo(x, innerHeight + 90 * scale / 0.3, 40);
-      side = -side;
-      const r = region();
-      x = r.x0 + Math.random() * (r.x1 - r.x0);
-      yield* ctl.walkTo(...ctl.spot(), 40);
-    },
-  };
 
   // ---- Lifecycle -----------------------------------------------------------
-  let running = false, raf = 0, last = 0, lastDraw = 0, run = null;
-  let px = -1e4, py = -1e4;   // the pointer
+  let running = false, raf = 0, last = 0, run = null;
 
   function readColors() {
     if (!canvas) return;
     const cs = getComputedStyle(canvas);
     dotColor = cs.color;
     eyeColor = cs.getPropertyValue("--accent").trim() || "#06c";
-    inkColor = cs.getPropertyValue("--text").trim() || "#1d1d1f";
-    const rgb = (c) => { ctx.fillStyle = "#000"; ctx.fillStyle = c; const h = ctx.fillStyle; return h[0] === "#" ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) : h.match(/[\d.]+/g).slice(0, 3).map(Number); };
-    const ink = rgb(inkColor), paper = rgb(cs.getPropertyValue("--bg").trim() || "#fff");
-    // On dark paper the ink is pale. Keep him the same man (dark hair, pale
-    // robe) by turning the tones over, so only his outline is in pale ink.
-    const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, night = lum(paper) < lum(ink);
-    shades = {};
-    shade = (t) => shades[t] || (shades[t] = `rgb(${ink.map((v, i) => Math.round(paper[i] + (v - paper[i]) * (night ? 0.95 - t * 0.72 : t))).join()})`);
-    lineColor = inkColor;
   }
-  let shades = {}, shade = () => inkColor, lineColor = inkColor;
 
   function start() {
     if (running || !ok.matches || still.matches) return;
-    if (PAGE === "404" && !Array.isArray(rexData)) { fetchRex(); return; }   // starts again once the dots arrive
-    ch = PAGE === "404" ? rex : ronin;
-    load(ch);
-    pitch = ch.pitch;
-    phase = 0; attend = 0; curPose = {};
-    if (ch.small) {
-      scale = RONIN_SCALE;
-      if (!roomy(region())) { side = -side; if (!roomy(region())) return; }
-      [x, gy] = ctl.spot();
-      viewYaw = Math.PI / 2 + (Math.random() - 0.5) * 2;
-      dir = ctl.dir = Math.cos(viewYaw) >= 0 ? 1 : -1;
-    } else {
-      // It stands on the footer's top edge when the footer is on screen (it is behind the page).
-      const foot = document.querySelector(".site-footer"), ft = foot ? foot.getBoundingClientRect().top : Infinity;
-      gy = Math.min(innerHeight - 10, ft - 4);
-      dir = ctl.dir = Math.random() < 0.5 ? 1 : -1;      // 1: comes in from the left, facing right
-      viewYaw = yawFor(dir);
-      x = 0; scale = 1;
-      ch.walk(0, 1, 0);
-      const [lo0, hi0] = bounds();
-      scale = Math.max(0.42, ch.fit(hi0 - lo0));
-      [ctl.lo, ctl.hi] = bounds();
-      x = dir > 0 ? -ctl.hi - 12 : innerWidth - ctl.lo + 12;
-    }
+    if (!Array.isArray(rexData)) { fetchRex(); return; }   // starts again once the dots arrive
+    if (!ORDER.length) buildRex();
+    // It stands on the footer's top edge when the footer is on screen (it is behind the page).
+    const foot = document.querySelector(".site-footer"), ft = foot ? foot.getBoundingClientRect().top : Infinity;
+    gy = Math.min(innerHeight - 10, ft - 4);
+    dir = Math.random() < 0.5 ? 1 : -1;      // 1: comes in from the left, facing right
+    viewYaw = yawFor(dir);
+    x = 0; scale = 1;
+    rexWalk(0, 1, 0);
+    const [lo0, hi0] = bounds();
+    scale = Math.max(0.42, innerWidth * 0.75 / (hi0 - lo0));   // three quarters of the window wide
+    const [lo, hi] = bounds();
+    x = dir > 0 ? -hi - 12 : innerWidth - lo + 12;
     canvas = document.createElement("canvas");
     canvas.className = "figure-cast";
     canvas.setAttribute("aria-hidden", "true");
     dpr = Math.min(2, devicePixelRatio || 1);
-    const w = ch.small ? Math.ceil(BOX.w * scale / 0.3) : innerWidth, h = ch.small ? Math.ceil(BOX.h * scale / 0.3) : innerHeight;
-    canvas.width = w * dpr; canvas.height = h * dpr;
-    canvas.style.width = w + "px"; canvas.style.height = h + "px";
-    if (ch.behind) canvas.style.zIndex = "-1";
-    boxX = boxY = NaN;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    canvas.style.width = innerWidth + "px"; canvas.style.height = innerHeight + "px";
     document.body.appendChild(canvas);
     ctx = canvas.getContext("2d");
     readColors();
-    run = ch.script(ctl);
+    run = script(lo, hi);
     run.next();
     running = true;
     resume();
@@ -750,17 +338,7 @@
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     run.next(dt);
-    // He turns his head toward the pointer when it comes near and he is not busy.
-    let want = 0;
-    if (ch.small && ctl.calm && Math.hypot(px - x, py - gy + 30 * scale / 0.3) < 170) {
-      const kept = nodes.neck.yaw;
-      want = Math.max(-1.2, Math.min(1.2, wrap(Math.atan2((py - gy) / Math.sin(pitch), px - x) - viewYaw))) - kept;
-      want = Math.max(-1.3 - kept, Math.min(1.3 - kept, want));
-    }
-    const turning = Math.abs(want - attend) > 0.01;
-    attend += (want - attend) * Math.min(1, dt * 5);
-    // Calm (standing, sitting): a few frames a second is plenty.
-    if (!ctl.calm || turning || now - lastDraw > 70) { draw(); lastDraw = now; }
+    draw();
     raf = requestAnimationFrame(tick);
   }
 
@@ -769,17 +347,13 @@
     if (canvas) canvas.remove();
     canvas = null;
     running = false;
-    ctl.calm = false;
   }
 
-  addEventListener("pointermove", (e) => { px = e.clientX; py = e.clientY; }, { passive: true });
   document.addEventListener("visibilitychange", resume);
   let resizing = 0;
   addEventListener("resize", () => {
     clearTimeout(resizing);
-    resizing = setTimeout(() => {
-      stop(); start();   // the margins have moved: start again somewhere in one of them
-    }, 150);
+    resizing = setTimeout(() => { stop(); start(); }, 150);   // the window has changed: walk in again
   });
   for (const m of [ok, still]) m.addEventListener("change", () => { stop(); start(); });
   new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });

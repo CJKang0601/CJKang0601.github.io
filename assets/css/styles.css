@@ -1455,12 +1455,12 @@ html[data-theme="dark"] .mm-shadow { fill: rgba(255, 255, 255, 0.1); }
     text-align: center;
 }
 
-/* ---- Dot figures (assets/js/figures.js) ---- */
+/* ---- The 404 dinosaur (assets/js/figures.js): behind the page content ---- */
 .figure-cast {
     position: fixed;
     left: 0;
     top: 0;
-    z-index: 40;
+    z-index: -1;
     pointer-events: none;
     color: var(--muted);
 }

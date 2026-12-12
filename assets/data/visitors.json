@@ -1,7 +1,7 @@
 {
- "total": 65,
- "countries": 4,
- "updated": "2026-12-11",
+ "total": 66,
+ "countries": 5,
+ "updated": "2026-12-12",
  "points": [
   {
    "code": "TW",
@@ -16,6 +16,13 @@
    "count": 7,
    "lat": 37.09,
    "lng": -95.71
+  },
+  {
+   "code": "ID",
+   "name": "Indonesia",
+   "count": 1,
+   "lat": -0.79,
+   "lng": 113.92
   },
   {
    "code": "PK",

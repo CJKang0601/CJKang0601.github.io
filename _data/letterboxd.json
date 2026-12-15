@@ -2,6 +2,18 @@
  "username": "cjk0601",
  "films": [
   {
+   "title": "Goodbye South, Goodbye",
+   "year": "1996",
+   "watched": "2026-12-15",
+   "rating": 3.5,
+   "liked": false,
+   "rewatch": false,
+   "url": "https://letterboxd.com/cjk0601/film/goodbye-south-goodbye/",
+   "poster": "https://a.ltrbxd.com/resized/film-poster/7/4/7/9/5/74795-goodbye-south-goodbye-0-600-0-900-crop.jpg?v=bd5a3f3619",
+   "review": "抱歉了侯導 \n我想我未來也會面臨到類似的狀態\n「我的靈魂，越飛越遠，找無方向，無依無靠」\n如果像是小高一樣窩囊的話，我想我會對自己很失望的",
+   "spoilers": false
+  },
+  {
    "title": "Hayao Miyazaki and the Heron",
    "year": "2024",
    "watched": "2026-12-05",

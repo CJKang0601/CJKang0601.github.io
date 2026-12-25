@@ -1,12 +1,12 @@
 {
- "total": 89,
+ "total": 92,
  "countries": 6,
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "points": [
   {
    "code": "TW",
    "name": "Taiwan",
-   "count": 75,
+   "count": 78,
    "lat": 23.7,
    "lng": 120.96
   },

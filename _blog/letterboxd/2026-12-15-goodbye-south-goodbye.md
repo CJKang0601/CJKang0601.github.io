@@ -7,7 +7,7 @@ description: "抱歉了侯導 "
 source: "letterboxd"
 film_title: "Goodbye South, Goodbye"
 film_year: "1996"
-rating: 3.5
+rating: 3.0
 liked: false
 rewatch: false
 spoilers: false
